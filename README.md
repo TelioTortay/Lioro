@@ -11,7 +11,7 @@
 
 macOS (Apple Silicon) and Windows · English and French
 
-[Download](https://github.com/TelioTortay/Lioro/releases) · [Documentation en français](docs/README.fr.md) · [Report a bug](https://github.com/TelioTortay/Lioro/issues)
+[Download](https://github.com/TelioTortay/Lioro/releases) · [Français](docs/README.fr.md) · [Report a bug](https://github.com/TelioTortay/Lioro/issues)
 
 </div>
 

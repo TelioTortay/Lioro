@@ -1,40 +1,124 @@
-# Lioro (documentation en français)
+<div align="center">
 
-[English README](../README.md)
+<img src="../build/icon.png" width="128" alt="Icône de Lioro">
 
-Lecteur de show audio pour la régie : une liste de morceaux, des **cues** posées sur la waveform, et un **timecode** qui suit la lecture à l'image près, envoyé en **LTC** sur une carte son, en **Art-Net Timecode** sur le réseau et/ou en **MTC**. Lioro peut aussi **suivre un timecode reçu** (Follow TC). Sous macOS (Apple Silicon) et Windows.
+# Lioro
 
-## Fonctions
+**Le lecteur de show audio qui garde les cues et le timecode calés sur la musique.**
 
-- **Show** (`.lioro`, ouvert par double-clic, avec sa propre icône) : morceaux dans l'ordre, chacun avec son média, son **timecode de départ** (par défaut 01:00:00:00, 02:00:00:00…), sa **cadence** (24, 25, 29.97 DF, 30), ou les deux lus dans un **LTC enregistré** (un canal du média, ou un **fichier LTC séparé**, jamais joués), un **pré-roll** (timecode envoyé avant le début du média, audio muet), une **vidéo liée** facultative et un **tempo**. Enregistrement automatique ; un show sans nom est conservé dans les données de l'app.
-- **Cues** : ajoutées en lecture avec les boutons du haut ou les touches **1 à 9**, nommées à la volée. Sur la timeline : sélection, déplacement à la souris (calé sur l'image, ou sur les temps du morceau), fondu affiché. Dans la liste : temps (en TC), type, nom et fondu modifiables d'un clic. Grand affichage « Standby » de la prochaine cue, avec compte à rebours et barre de fondu. Annuler / rétablir.
-- **Types de cue** (⌘T) : nom, couleur, forme du repère (page web), masqué, verrouillé, compte à rebours, message OSC envoyé au passage de la cue.
-- **Sortie audio** : jusqu'à **3 interfaces** ; chaque canal reçoit le morceau (gauche, droite, mono), le **LTC**, un **clic** calé sur le tempo, ou rien. 44,1 / 48 / 96 kHz ; WASAPI, ASIO ou DirectSound sous Windows, CoreAudio sur Mac. Volumes OUT et LTC dans la barre du bas.
-- **Timecode en sortie** : LTC (SMPTE 12M, biphase), Art-Net (OpCode 0x9700, Stream ID Art-Net 4, interface réseau et destination au choix, broadcast par défaut) et MTC (quarter frames, full frame). En pause : arrêté ou figé. Décalage de sortie en images.
-- **Timecode en entrée** : Art-Net, MTC ou LTC (entrée audio). Le timecode reçu s'affiche en deuxième tête de lecture ; avec **Follow TC**, la lecture le suit (lancement, recalage, pause). Le morceau n'est jamais choisi d'après le timecode.
-- **Commandes** : entrée **OSC** (`/lioro/play`, `/lioro/track <n>`, `/lioro/follow`…) et **MIDI** par apprentissage ; **sortie OSC** au passage des cues. **Setlist** : enchaînement du morceau suivant après un blanc.
-- **Fichiers** : import de cues en **CSV**, avec les colonnes en français ou en anglais (morceaux créés au besoin, fichiers audio retrouvés par leur nom) ; export de la liste des cues en PDF ou CSV ; « Rassembler » le show et ses médias ; médias déplacés retrouvés.
-- **Vidéo liée** (muette, en vignette sous les morceaux, agrandie au centre d'un clic) : calée sur la lecture, sans saccade après un déplacement. Outils de calage : waveform du son de la vidéo superposée à celle du morceau, **calage automatique** d'après ce son, décalage à l'image près (boutons, poignée à glisser, ou Alt + glisser sur la timeline).
-- **Page web** en lecture seule pour les téléphones, tablettes et autres postes : cues filtrées par type, timecode, prochaine cue, **séquence des actions à venir** (barres sur une échelle de temps qui défile), waveform. Chaque type de cue y a son propre segment : des cues lancées ensemble restent toutes visibles. Même disposition que l’app sur grand écran.
-- **Langues** : français et anglais, dans l'app (Réglages › Langue, automatique par défaut) et sur la page web (langue de chaque appareil, modifiable sur place).
-- Formats : WAV, AIFF, MP3, FLAC, M4A/AAC, OGG ; vidéo MP4, MOV, WebM.
+[![CI](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml/badge.svg)](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml)
+[![Licence : GPL v3](https://img.shields.io/badge/licence-GPL_v3-5b45f5)](../LICENSE)
 
-## Fonctionnement (pour le développement)
+macOS (Apple Silicon) et Windows · en français et en anglais
 
-- **Trois processus** : l'interface (Preact), le processus principal (fichiers, menus, cache) et un **processus audio** isolé (`utilityProcess`, `src/audio/`). Le processus audio remplit les buffers des interfaces (module natif `audify` = RtAudio), envoie l'Art-Net et l'OSC des cues, reçoit l'Art-Net et le LTC entrants, et fait le suivi du timecode (Follow TC) : rien de ce que fait l'interface (décodage, dessin, sauvegarde) ne peut le retarder. S'il s'arrête, il est relancé.
-- **Médias** : décodés une fois par le navigateur (`decodeAudioData`, rééchantillonné au taux du moteur), mis en cache en PCM float32 (`<données>/Lioro/cache`, 4 Go au plus, les moins utilisés partent). Le morceau en cours est décodé d'abord, les autres en arrière-plan.
-- **Vidéo** : un `<video>` muet suit la position du moteur (`src/shared/videosync.ts`). Un déplacement se fait en avance de la durée d'un seek (mesurée), la vidéo démarre quand l'audio l'atteint, puis l'écart (mesuré sur les images affichées, `requestVideoFrameCallback`) est rattrapé par la vitesse (±8 %). Le son de la vidéo est décodé à 24 kHz pour sa waveform seulement (en cache) ; le calage automatique corrèle les attaques et l'enveloppe de volume des deux sons (`src/shared/align.ts`).
-- **Horloge** : la première interface audio active fait foi. Chaque buffer est rendu pour son heure de sortie (file d'attente et latence de l'interface comprises) ; le transport suit la position réellement jouée. Le LTC est calculé **échantillon par échantillon à partir de la position de lecture** : chaque trame commence exactement au début de son image, dans le même buffer que l'audio. L'Art-Net est lu sur la même horloge, donc aligné sur ce qu'on entend.
-- **Langues** : tous les textes sont dans `src/shared/i18n/` (`fr.ts`, langue de référence, et `en.ts`). Pour en ajouter une : copier `en.ts`, le traduire, puis l'inscrire dans `LANGS` et `DICTS` (`index.ts`) ; un texte manquant empêche la compilation. Le moteur audio et les serveurs n'envoient que des messages codés (`messages.ts`).
-- Autotests (`npm test`) : aller-retour TC (dont drop-frame), LTC généré puis **décodé** à 24 / 25 / 29.97 / 30 i/s (en bloc et en continu), audio à la bonne position, pré-roll, dérive de 200 ppm de l'horloge de la carte et rappels en retard sans saut, Art-Net (envoi et réception), MTC (envoi, lecture, planification), suivi du timecode reçu, OSC, tempo et clic, types de cue et fondus, calage de la vidéo sur la lecture (seeks lents simulés) et calage automatique sur son son, import / export CSV, rassemblement des médias, langues (textes complets, choix automatique, exports relus d'une langue à l'autre).
+[Télécharger](https://github.com/TelioTortay/Lioro/releases) · [English](../README.md) · [Signaler un problème](https://github.com/TelioTortay/Lioro/issues)
+
+</div>
+
+![Lioro en lecture : les morceaux à gauche, la waveform et les cues au centre, la liste des cues à droite](images/fr/lioro.png)
+
+On charge ses morceaux, on pose ses cues sur la waveform, on lance. Lioro envoie le timecode à la console lumière, au serveur vidéo ou à tout ce qui l'écoute, et toute l'équipe voit ce qui arrive.
+
+## Ce qu'il sait faire
+
+### Les cues
+
+- Une touche de `1` à `9` pendant la lecture : la cue est posée. On la nomme, et on continue.
+- Chaque type de cue a sa ligne sur la timeline : lumière, vidéo, pyro, choré, automation, ou les vôtres.
+- Les cues se déplacent à la souris. Elles se calent sur l'image, ou sur le temps si le morceau a un tempo.
+- La prochaine cue reste toujours à l'écran, avec son compte à rebours et la durée de son fondu.
+- La liste s'importe en CSV, et s'exporte en CSV ou en PDF.
+
+### Le timecode
+
+- En sortie : du **LTC** sur le canal audio de votre choix, de l'**Art-Net Timecode** et du **MTC**, ensemble si besoin.
+- En entrée : LTC, Art-Net ou MTC. Avec **Follow TC**, la lecture suit le timecode reçu.
+- 24, 25, 29,97 drop-frame et 30 i/s. Chaque morceau a son propre timecode de départ.
+- Votre fichier a déjà du LTC sur un canal ? Lioro y lit le timecode de départ et la cadence.
+
+### Le son
+
+![Réglages de la sortie audio : le morceau sur un canal, le LTC sur l'autre](images/fr/sortie-audio.png)
+
+- Jusqu'à trois interfaces audio à la fois. Sur chaque canal : le morceau, le LTC, un clic, ou rien.
+- CoreAudio sur Mac ; WASAPI, ASIO ou DirectSound sous Windows.
+- Lit les fichiers WAV, AIFF, MP3, FLAC, M4A/AAC et OGG.
+
+### Une page web pour l'équipe
+
+On active la page web, et tous ceux qui sont sur le réseau suivent le show depuis un téléphone, une tablette ou un autre ordinateur. Il n'y a rien à installer. La page est en lecture seule, donc personne n'arrêtera le show par accident. Chacun choisit les types de cue qui le concernent.
+
+![La page web sur téléphone : liste des cues, actions à venir, waveform](images/fr/page-web.png)
+
+### Et aussi
+
+- Une vidéo muette liée au morceau, qui reste calée sur la lecture. Lioro peut la caler tout seul en comparant les deux bandes-son.
+- Le pilotage en OSC et en MIDI, et un message OSC au choix au passage d'une cue.
+- L'enchaînement des morceaux, avec un blanc entre chaque.
+- « Rassembler », pour réunir le show et tous ses médias dans un seul dossier.
+
+## Installation
+
+Les versions prêtes à l'emploi sont sur la [page des releases](https://github.com/TelioTortay/Lioro/releases).
+
+- **Mac** : Apple Silicon, macOS 13 ou plus récent. Ouvrez le `.dmg` et glissez Lioro dans Applications.
+- **Windows** : version 64 bits. Lancez l'installateur. Il n'est pas encore signé, donc SmartScreen peut afficher un avertissement : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+
+Si la page est vide, la première version publique n'est pas encore sortie. En attendant, on peut [lancer Lioro depuis les sources](#lancer-lioro-depuis-les-sources).
+
+## Avant de l'emmener sur un show
+
+Essayez-le d'abord avec votre matériel. L'entrée LTC, et le MTC avec une vraie interface MIDI, ont encore besoin d'être testés en conditions réelles. Si vous les essayez, [dites-moi ce que ça donne](https://github.com/TelioTortay/Lioro/issues).
+
+## Piloter Lioro en OSC
+
+Activez l'entrée OSC dans Réglages › Commandes, puis envoyez :
+
+| Adresse | Effet |
+|---|---|
+| `/lioro/play`, `/lioro/pause`, `/lioro/toggle`, `/lioro/stop` | Lecture, pause, bascule, arrêt |
+| `/lioro/start` | Retour au début du morceau |
+| `/lioro/track <n>` | Aller au morceau *n* |
+| `/lioro/next`, `/lioro/prev` | Morceau suivant ou précédent |
+| `/lioro/cue/next`, `/lioro/cue/prev` | Cue suivante ou précédente |
+| `/lioro/seek <secondes>` | Aller à un endroit du morceau |
+| `/lioro/follow`, `/lioro/follow/on`, `/lioro/follow/off` | Follow TC |
+
+Les mêmes actions s'attribuent en MIDI : cliquez sur « Apprendre », puis appuyez sur le bouton de votre contrôleur.
+
+## Lancer Lioro depuis les sources
+
+Il faut [Node.js](https://nodejs.org/fr) 24 ou plus récent.
 
 ```sh
+git clone https://github.com/TelioTortay/Lioro.git
+cd Lioro
 npm install
-npm start            # build + app
-npm test             # autotests du moteur
-npm run icon         # régénère build/icon.* (app) et build/lioro.* (fichiers de show)
-npm run dist:mac:dmg # sur un Mac : app Mac (electron-builder)
-npm run dist:win     # sous Windows : installateur
+npm start
 ```
 
-`LIORO_APPDATA=<dossier>` : dossier de données séparé (essais). `LIORO_SNAPSHOT=<fichier.png>` : capture de la fenêtre après le démarrage, puis fermeture (essais).
+| Commande | Effet |
+|---|---|
+| `npm test` | Lance les tests automatiques |
+| `npm run stress` | Malmène le moteur avec des entrées aléatoires |
+| `npm run typecheck` | Vérifie les types |
+| `npm run dist:win` | Construit l'installateur Windows |
+| `npm run dist:mac:dmg` | Construit l'app Mac, sans notarisation |
+
+Lioro est écrit en TypeScript, avec Electron et Preact. Le moteur audio tourne dans son propre processus : si l'interface rame, le son continue. Le LTC est écrit dans le même buffer que la musique, échantillon par échantillon. C'est ce qui les garde ensemble.
+
+Un show est un simple fichier JSON, et [son format est documenté](format-lioro.md) : vous pouvez en générer avec vos propres outils. Les bugs, les idées et les pull requests sont les bienvenus, en français comme en anglais.
+
+## Et l'IA dans tout ça ?
+
+L'essentiel du code de Lioro a été écrit avec Claude, l'assistant d'Anthropic. C'est moi qui décide de ce que fait l'app, de son allure et de son comportement en régie, et je l'essaie moi-même.
+
+Le timecode est couvert par des tests automatiques : le LTC généré, par exemple, est redécodé et vérifié à toutes les cadences. Ils sont dans [`src/tools/selftest.ts`](../src/tools/selftest.ts) si vous voulez y jeter un œil. Et si quelque chose vous paraît bizarre, ouvrez un ticket.
+
+## Licence
+
+Lioro est un logiciel libre, sous [GNU GPL v3](../LICENSE). Copyright © 2026 Télio Tortay.
+
+Il s'appuie sur le travail d'autres personnes : [Electron](https://github.com/electron/electron), [audify](https://github.com/almoghamdani/audify), [RtAudio](https://github.com/thestk/rtaudio), [Opus](https://opus-codec.org), l'[ASIO SDK de Steinberg](https://www.steinberg.net/developers/), [node-bindings](https://github.com/TooTallNate/node-bindings), [file-uri-to-path](https://github.com/TooTallNate/file-uri-to-path), [Preact](https://github.com/preactjs/preact) et la police [Archivo](https://github.com/Omnibus-Type/Archivo). Leurs licences sont dans [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md).
+
+ASIO est une marque et un logiciel de Steinberg Media Technologies GmbH.
