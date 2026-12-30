@@ -107,7 +107,7 @@ npm start
 
 Lioro est écrit en TypeScript, avec Electron et Preact. Le moteur audio tourne dans son propre processus : si l'interface rame, le son continue. Le LTC est écrit dans le même buffer que la musique, échantillon par échantillon. C'est ce qui les garde ensemble.
 
-Un show est un simple fichier JSON, et [son format est documenté](format-lioro.md) : vous pouvez en générer avec vos propres outils. Les bugs, les idées et les pull requests sont les bienvenus, en français comme en anglais.
+Un show est un simple fichier JSON, et [son format est documenté](format-lioro.fr.md) : vous pouvez en générer avec vos propres outils. Les bugs, les idées et les pull requests sont les bienvenus, en français comme en anglais.
 
 ## Et l'IA dans tout ça ?
 

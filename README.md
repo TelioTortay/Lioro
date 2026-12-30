@@ -107,7 +107,7 @@ npm start
 
 Lioro is written in TypeScript, with Electron and Preact. The audio engine runs in its own process, so a busy interface can't hold up the sound. LTC is written into the same buffer as the music, sample by sample, which is what keeps the two together.
 
-Show files are plain JSON, and [the format is documented](docs/format-lioro.md) (in French), so you can generate them from your own tools. Code comments and the [changelog](CHANGELOG.md) are in French too. Issues and pull requests are welcome in either language.
+Show files are plain JSON, and [the format is documented](docs/format-lioro.md), so you can generate them from your own tools. Code comments and the [changelog](CHANGELOG.md) are in French. Issues and pull requests are welcome in either language.
 
 ## About AI
 

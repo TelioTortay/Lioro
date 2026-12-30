@@ -1,56 +1,55 @@
-# Format de fichier `.lioro` (version 1)
+# The `.lioro` file format (version 1)
 
-Ce document décrit le fichier de show de **Lioro**, un lecteur de show audio pour la régie de spectacle. Il permet
-de produire un show complet (morceaux, types de cue, cues) sans passer par l'application.
+[Français](format-lioro.fr.md)
 
-## En bref
+This page describes Lioro's show file, so you can build a complete show (tracks, cue types and cues) without opening the app.
 
-- Un fichier `.lioro` est un **document JSON** encodé en **UTF-8**, avec l'extension `.lioro`. L'indentation ne compte pas.
-- Il décrit **un show** : des **types de cue**, et une liste de **morceaux** qui portent chacun leurs **cues**.
-- Une cue est placée **en secondes depuis le début du média** du morceau. Son timecode est calculé par Lioro
-  à partir du timecode de départ du morceau.
-- Lioro **complète et corrige** le fichier à l'ouverture : un champ absent prend sa valeur par défaut, une
-  valeur invalide est remplacée. Il vaut quand même mieux écrire tous les champs.
+## In short
 
-## Structure générale
+- A `.lioro` file is a **JSON** document in **UTF-8**. Indentation doesn't matter.
+- It holds **one show**: a list of **cue types**, and a list of **tracks**, each with its own **cues**.
+- A cue is placed **in seconds from the start of the track's media**. Lioro works out its timecode from the track's start timecode.
+- Lioro **fills in and fixes** the file when it opens it: missing fields get their default value, invalid ones are replaced. It's still better to write every field.
+
+## Overall structure
 
 ```json
 {
   "version": 1,
-  "name": "Nom du show",
+  "name": "Show name",
   "cueTypes": [ /* CueType */ ],
   "tracks": [ /* Track */ ],
-  "currentTrackId": "id d'un morceau, ou null"
+  "currentTrackId": "a track id, or null"
 }
 ```
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `version` | nombre | Toujours `1`. |
-| `name` | texte | Nom du show. Par défaut : `"Show"`. |
-| `cueTypes` | tableau de CueType | Les types de cue. **S'il est absent ou vide, Lioro met les 6 types par défaut** (voir plus bas). |
-| `tracks` | tableau de Track | Les morceaux, dans l'ordre de la liste. Un morceau sans `id` (texte) est ignoré. |
-| `currentTrackId` | texte ou `null` | Morceau sélectionné à l'ouverture. Un id inconnu ou `null` donne le premier morceau. |
+| `version` | number | Always `1`. |
+| `name` | string | Show name. Default: `"Show"`. |
+| `cueTypes` | array of CueType | The cue types. **If it's missing or empty, Lioro uses the 6 default types** (see below). |
+| `tracks` | array of Track | The tracks, in list order. A track without an `id` (string) is ignored. |
+| `currentTrackId` | string or `null` | Track selected when the show opens. With an unknown id or `null`, it's the first track. |
 
-## Type de cue (`CueType`)
+## Cue type (`CueType`)
 
 ```json
 { "id": "lighting", "name": "Lighting", "color": "#ef4444", "shape": "triangle",
   "visible": true, "locked": false, "countdown": true, "osc": "" }
 ```
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `id` | texte | **Obligatoire et unique.** Les cues s'y réfèrent par leur champ `type`. Lettres minuscules sans espace conseillées. |
-| `name` | texte | Nom affiché. Par défaut : `"Type"`. |
-| `color` | texte | Couleur CSS `#rrggbb`. Par défaut : `"#94a3b8"`. |
-| `shape` | texte | Forme du repère : `"triangle"`, `"circle"`, `"square"`, `"shield"` ou `"diamond"`. Par défaut : `"triangle"`. |
-| `visible` | booléen | Cues de ce type affichées. Par défaut : `true`. |
-| `locked` | booléen | Cues de ce type non modifiables dans l'app. Par défaut : `false`. |
-| `countdown` | booléen | Compte à rebours avant les cues de ce type. Par défaut : `true`. |
-| `osc` | texte | Message OSC envoyé au passage d'une cue de ce type ; `""` pour aucun. Voir « Message OSC ». |
+| `id` | string | **Required and unique.** Cues point to it with their `type` field. Lowercase letters without spaces work best. |
+| `name` | string | Displayed name. Default: `"Type"`. |
+| `color` | string | CSS color, `#rrggbb`. Default: `"#94a3b8"`. |
+| `shape` | string | Marker shape: `"triangle"`, `"circle"`, `"square"`, `"shield"` or `"diamond"`. Default: `"triangle"`. |
+| `visible` | boolean | Whether cues of this type are shown. Default: `true`. |
+| `locked` | boolean | Whether cues of this type are protected from editing in the app. Default: `false`. |
+| `countdown` | boolean | Whether there's a countdown before cues of this type. Default: `true`. |
+| `osc` | string | OSC message sent when a cue of this type goes by, or `""` for none. See "OSC message". |
 
-Types par défaut d'un nouveau show :
+A new show starts with these types:
 
 | id | name | color | shape |
 |---|---|---|---|
@@ -61,36 +60,34 @@ Types par défaut d'un nouveau show :
 | `automation` | Automation | `#38bdf8` | triangle |
 | `audio` | Audio | `#60a5fa` | circle |
 
-Deux autres types sont proposés dans l'app comme modèles : `stage` (Stage, `#c084fc`, circle) et `notes`
-(Notes, `#94a3b8`, square). On peut créer librement d'autres types. Les touches 1 à 9 créent une cue du 1er au 9e type **visible**, dans
-l'ordre de `cueTypes`.
+The app offers two more as templates: `stage` (Stage, `#c084fc`, circle) and `notes` (Notes, `#94a3b8`, square). You can add any others you like. Keys 1 to 9 create a cue of the 1st to 9th **visible** type, in `cueTypes` order.
 
-### Message OSC
+### OSC message
 
-Le champ `osc` d'un type contient une adresse OSC suivie d'arguments, par exemple :
+A type's `osc` field holds an OSC address followed by its arguments, for example:
 
 ```
 /gma3/cmd "Go+ Sequence {label}"
 ```
 
-Lioro remplace ces champs au passage de chaque cue :
+Lioro fills in these placeholders as each cue goes by:
 
-| Champ | Valeur |
+| Placeholder | Value |
 |---|---|
-| `{label}` | Libellé de la cue |
-| `{type}` | Nom du type |
-| `{tc}` | Timecode de la cue |
-| `{fade}` | Durée de fondu (s) |
-| `{track}` | Nom du morceau |
-| `{n}` | Numéro de la cue dans le morceau |
+| `{label}` | Cue label |
+| `{type}` | Type name |
+| `{tc}` | Cue timecode |
+| `{fade}` | Fade time (s) |
+| `{track}` | Track name |
+| `{n}` | Cue number within the track |
 
-## Morceau (`Track`)
+## Track (`Track`)
 
 ```json
 {
   "id": "t1",
-  "name": "Ouverture",
-  "media": "/Users/regie/Show/Médias/01 Ouverture.wav",
+  "name": "Opening",
+  "media": "/Users/foh/Show/Media/01 Opening.wav",
   "duration": 0,
   "tcStart": "01:00:00:00",
   "fps": 25,
@@ -106,33 +103,33 @@ Lioro remplace ces champs au passage de chaque cue :
 }
 ```
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `id` | texte | **Obligatoire et unique** parmi les morceaux. Un id en double est remplacé par un nouveau. |
-| `name` | texte | Nom affiché. Par défaut : `"Morceau"`. |
-| `media` | texte ou `null` | Chemin du fichier audio (WAV, AIFF, MP3, FLAC, M4A…). Voir « Chemins des médias ». `null` : morceau sans audio. |
-| `duration` | nombre (s) | Durée du média. **Mettre `0` si on ne la connaît pas** : Lioro la mesure en décodant le média. Sans média, la timeline s'étend jusqu'à 5 s après la dernière cue. |
-| `tcStart` | texte | Timecode au **début du média**, `"HH:MM:SS:FF"`. Par défaut : `"01:00:00:00"`. Images de 0 à `fps - 1` (0 à 29 en 29.97). Un timecode invalide redevient `"01:00:00:00"`. |
-| `fps` | nombre | Cadence du timecode : `24`, `25`, `29.97` (drop-frame) ou `30`. Par défaut : `25`. |
-| `preRoll` | nombre (s) | Timecode envoyé avant le début du média, son muet. `0` : aucun. Au plus 3600. |
-| `audio` | texte | Canaux du média joués : `"stereo"`, `"left"` ou `"right"`. Un canal seul est envoyé des deux côtés. |
-| `ltcChannel` | texte | Canal du média qui porte un LTC enregistré, jamais joué : `"none"`, `"left"` ou `"right"`. |
-| `ltcFile` | texte ou `null` | Fichier séparé qui ne porte que le LTC, aligné sur le début du média. S'il est renseigné, `ltcChannel` est forcé à `"none"`. |
-| `tcSource` | texte | `"generator"` : `tcStart` et `fps` font foi. `"striped"` : Lioro lit le timecode dans le LTC enregistré (`ltcChannel` ou `ltcFile`) et **réécrit `tcStart` et `fps`**. Sans LTC enregistré, `"striped"` redevient `"generator"`. |
-| `video` | texte ou `null` | Vidéo liée (MP4, MOV en H.264 / HEVC, WebM ; pas de ProRes). |
-| `videoOffset` | nombre (s) | Décalage de la vidéo : positif, elle commence plus tard que l'audio. |
-| `tempo` | objet ou `null` | Grille de temps (aimantation des cues, piste de clic). Voir ci-dessous. |
-| `cues` | tableau de Cue | Les cues du morceau, **triées par `time` croissant**. |
+| `id` | string | **Required and unique** in the show. A duplicate gets a new id. |
+| `name` | string | Displayed name. Default: `"Track"`, in the app's language. |
+| `media` | string or `null` | Path to the audio file (WAV, AIFF, MP3, FLAC, M4A…). See "Media paths". `null` means a track without audio. |
+| `duration` | number (s) | Media duration. **Write `0` if you don't know it**: Lioro measures it when it decodes the media. Without media, the timeline runs until 5 s after the last cue. |
+| `tcStart` | string | Timecode at the **start of the media**, `"HH:MM:SS:FF"`. Default: `"01:00:00:00"`. Frames go from 0 to `fps - 1` (0 to 29 at 29.97). An invalid timecode is replaced with `"01:00:00:00"`. |
+| `fps` | number | Timecode frame rate: `24`, `25`, `29.97` (drop-frame) or `30`. Default: `25`. |
+| `preRoll` | number (s) | Timecode sent before the media starts, with no sound. `0` for none, 3600 at most. |
+| `audio` | string | Media channels to play: `"stereo"`, `"left"` or `"right"`. A single channel is sent to both sides. |
+| `ltcChannel` | string | Media channel that carries recorded LTC, which is never played: `"none"`, `"left"` or `"right"`. |
+| `ltcFile` | string or `null` | Separate file that carries only LTC, aligned with the start of the media. When it's set, `ltcChannel` is forced to `"none"`. |
+| `tcSource` | string | `"generator"`: `tcStart` and `fps` are used as written. `"striped"`: Lioro reads the timecode from the recorded LTC (`ltcChannel` or `ltcFile`) and **overwrites `tcStart` and `fps`**. Without recorded LTC, `"striped"` goes back to `"generator"`. |
+| `video` | string or `null` | Linked video (MP4 or MOV in H.264 / HEVC, WebM; no ProRes). |
+| `videoOffset` | number (s) | Video offset. A positive value starts it later than the audio. |
+| `tempo` | object or `null` | Beat grid, used for cue snapping and the click track. See below. |
+| `cues` | array of Cue | The track's cues, **sorted by ascending `time`**. |
 
-`tempo` :
+`tempo`:
 
 ```json
 { "bpm": 120, "offset": 0.5, "beats": 4 }
 ```
 
-- `bpm` : entre 20 et 400, sinon le tempo est ignoré.
-- `offset` : position (s) d'un premier temps de mesure.
-- `beats` : temps par mesure, de 1 à 16.
+- `bpm`: from 20 to 400. Outside that range, the tempo is ignored.
+- `offset`: position (s) of the first beat of a bar.
+- `beats`: beats per bar, from 1 to 16.
 
 ## Cue (`Cue`)
 
@@ -140,58 +137,54 @@ Lioro remplace ces champs au passage de chaque cue :
 { "id": "c1", "time": 12.4, "type": "lighting", "label": "Q12 Blackout", "fade": 2, "note": "" }
 ```
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `id` | texte | Unique dans le show. Si absent ou en double, Lioro en crée un nouveau. |
-| `time` | nombre (s) | **Obligatoire** : sans lui, la cue est ignorée. Position depuis le début du média, de `-preRoll` à `duration`. |
-| `type` | texte | `id` d'un type de `cueTypes`. Un type inconnu reste affiché, en gris : à éviter. |
-| `label` | texte | Libellé (par exemple le numéro de la cue console). |
-| `fade` | nombre (s) | Durée de fondu, affichée sur la timeline. `0` : aucune. |
-| `note` | texte | Note libre. |
+| `id` | string | Unique in the show. If it's missing or already used, Lioro creates a new one. |
+| `time` | number (s) | **Required**: without it, the cue is ignored. Position from the start of the media, from `-preRoll` to `duration`. |
+| `type` | string | The `id` of a type in `cueTypes`. An unknown type is still shown, in gray, but it's best avoided. |
+| `label` | string | Label, such as the cue number on the desk. |
+| `fade` | number (s) | Fade time, shown on the timeline. `0` for none. |
+| `note` | string | Free text. |
 
-Lioro **trie les cues par `time`** à l'ouverture (l'ordre sert à la numérotation, à la liste et à la « prochaine
-cue »). Les écrire déjà triées reste préférable : le fichier se relit mieux.
+Lioro **sorts cues by `time`** when it opens the file, since their order drives the numbering, the list and the "next cue". Writing them in order still makes the file easier to read.
 
-## Calculer `time` depuis un timecode
+## Working out `time` from a timecode
 
 ```
-time = (images(TC de la cue) - images(tcStart)) / cadence réelle
+time = (frames(cue TC) - frames(tcStart)) / real frame rate
 ```
 
-- **Cadence réelle** : 24, 25 ou 30 ; en 29.97, `30000 / 1001`.
-- **Images d'un timecode `HH:MM:SS:FF`** :
-  - en 24, 25 ou 30 : `((HH × 3600) + (MM × 60) + SS) × fps + FF` ;
-  - en 29.97 drop-frame :
+- **Real frame rate**: 24, 25 or 30. At 29.97, it's `30000 / 1001`.
+- **Frames in an `HH:MM:SS:FF` timecode**:
+  - at 24, 25 or 30: `((HH × 3600) + (MM × 60) + SS) × fps + FF`
+  - at 29.97 drop-frame:
     ```
     minutes = HH × 60 + MM
-    images  = ((HH × 3600) + (MM × 60) + SS) × 30 + FF - 2 × (minutes - floor(minutes / 10))
+    frames  = ((HH × 3600) + (MM × 60) + SS) × 30 + FF - 2 × (minutes - floor(minutes / 10))
     ```
-- Pour rester **à l'image près**, écrire `time` comme un nombre entier d'images divisé par la cadence réelle,
-  sans l'arrondir à quelques décimales en 29.97.
+- To stay **frame-accurate**, write `time` as a whole number of frames divided by the real frame rate. At 29.97, don't round it to a few decimals.
 
-Exemples avec `tcStart` = `01:00:00:00` :
+Examples with `tcStart` = `01:00:00:00`:
 
-| Cadence | TC de la cue | `time` |
+| Frame rate | Cue TC | `time` |
 |---|---|---|
 | 25 | `01:00:12:10` | `(12 × 25 + 10) / 25` = `12.4` |
 | 30 | `01:01:00:15` | `(60 × 30 + 15) / 30` = `60.5` |
-| 25 | `00:59:58:00` | `-2` (dans le pré-roll : demande `preRoll` ≥ 2) |
+| 25 | `00:59:58:00` | `-2` (in the pre-roll, so `preRoll` must be at least 2) |
 
-## Chemins des médias
+## Media paths
 
-Les chemins (`media`, `video`, `ltcFile`) sont de préférence **absolus**, avec le séparateur du système
-(`/` sur Mac, `\\` échappé en JSON sur Windows).
+Paths (`media`, `video`, `ltcFile`) should be **absolute**, with the system's own separator: `/` on Mac, and `\` on Windows, written `\\` in JSON.
 
-Si un fichier est introuvable à son chemin, Lioro cherche un fichier **du même nom** à côté du show, dans cet ordre :
+If a file isn't where its path says, Lioro looks for one with the **same name**, in this order:
 
-1. le dossier `Médias` à côté du `.lioro` (là où « Rassembler le show et ses médias » range les copies) ;
-2. le dossier du `.lioro` ;
-3. un dossier `Media` à côté du `.lioro`.
+1. the folder that holds the `.lioro` file;
+2. a `Médias` folder next to it;
+3. a `Media` folder next to it.
 
-Un show portable peut donc ranger ses médias dans `Médias/`, à côté du fichier. Les chemins retrouvés sont
-réécrits en absolu au premier enregistrement.
+"Collect the show and its media" puts the copies in one of those last two folders, depending on the app's language. For a show that travels well, keep the media in `Media/` next to the file. Lioro writes the paths it finds as absolute paths the next time it saves the show.
 
-## Exemple complet
+## Full example
 
 ```json
 {
@@ -206,8 +199,8 @@ réécrits en absolu au premier enregistrement.
   "tracks": [
     {
       "id": "t1",
-      "name": "Ouverture",
-      "media": "/Users/regie/Concert 2027/Médias/01 Ouverture.wav",
+      "name": "Opening",
+      "media": "/Users/foh/Concert 2027/Media/01 Opening.wav",
       "duration": 0,
       "tcStart": "01:00:00:00",
       "fps": 25,
@@ -220,16 +213,16 @@ réécrits en absolu au premier enregistrement.
       "videoOffset": 0,
       "tempo": { "bpm": 120, "offset": 0, "beats": 4 },
       "cues": [
-        { "id": "t1c1", "time": -2, "type": "notes", "label": "Attente top régie", "fade": 0, "note": "" },
-        { "id": "t1c2", "time": 0, "type": "lighting", "label": "1", "fade": 3, "note": "Noir salle" },
-        { "id": "t1c3", "time": 12.4, "type": "video", "label": "Intro écrans", "fade": 0, "note": "" },
-        { "id": "t1c4", "time": 48, "type": "pyro", "label": "Gerbes", "fade": 0, "note": "Vérifier la zone" },
+        { "id": "t1c1", "time": -2, "type": "notes", "label": "Wait for the go", "fade": 0, "note": "" },
+        { "id": "t1c2", "time": 0, "type": "lighting", "label": "1", "fade": 3, "note": "House to black" },
+        { "id": "t1c3", "time": 12.4, "type": "video", "label": "Screens intro", "fade": 0, "note": "" },
+        { "id": "t1c4", "time": 48, "type": "pyro", "label": "Gerbs", "fade": 0, "note": "Check the area is clear" },
         { "id": "t1c5", "time": 48, "type": "lighting", "label": "2", "fade": 0, "note": "" }
       ]
     },
     {
       "id": "t2",
-      "name": "Titre 2",
+      "name": "Track 2",
       "media": null,
       "duration": 0,
       "tcStart": "02:00:00:00",
@@ -251,16 +244,15 @@ réécrits en absolu au premier enregistrement.
 }
 ```
 
-Le deuxième morceau n'a pas encore d'audio. On le relie ensuite dans l'app (« Retrouver… »), et ses cues
-restent en place.
+The second track has no audio yet. You can link a file later in the app ("Locate…"), and its cues stay where they are.
 
-## Vérifications avant de livrer un fichier
+## Before you hand over a file
 
-- [ ] JSON valide, encodé en UTF-8, extension `.lioro`.
-- [ ] `version` vaut `1`.
-- [ ] `id` uniques : types de cue, morceaux, cues.
-- [ ] Chaque `type` de cue existe dans `cueTypes`.
-- [ ] Cues triées par `time` croissant, avec `time` ≥ `-preRoll`.
-- [ ] `tcStart` au format `HH:MM:SS:FF`, avec des images inférieures à la cadence.
-- [ ] `fps` parmi `24`, `25`, `29.97`, `30`.
-- [ ] Chemins des médias absolus, ou fichiers placés dans `Médias/` à côté du show.
+- [ ] Valid JSON, in UTF-8, with the `.lioro` extension.
+- [ ] `version` is `1`.
+- [ ] Every `id` is unique: cue types, tracks, cues.
+- [ ] Every cue's `type` exists in `cueTypes`.
+- [ ] Cues are sorted by ascending `time`, with `time` ≥ `-preRoll`.
+- [ ] `tcStart` is written `HH:MM:SS:FF`, with a frame number below the frame rate.
+- [ ] `fps` is `24`, `25`, `29.97` or `30`.
+- [ ] Media paths are absolute, or the files are in `Media/` next to the show.
