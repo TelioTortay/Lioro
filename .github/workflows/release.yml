@@ -1,0 +1,83 @@
+# Release : une étiquette vX.Y.Z construit les apps Mac (signée et notarisée) et Windows, puis les range dans un
+# BROUILLON de release, avec les notes de CHANGELOG.md. Il reste à le relire et à le publier à la main.
+#
+# Secrets du dépôt (Settings > Secrets and variables > Actions) :
+#   MAC_CERTIFICATE           certificat « Developer ID Application » et sa clé, en .p12, encodé en base64
+#   MAC_CERTIFICATE_PASSWORD  mot de passe du .p12
+#   APPLE_API_KEY             contenu du fichier .p8 (App Store Connect)
+#   APPLE_API_KEY_ID          Key ID
+#   APPLE_API_ISSUER          Issuer ID
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
+      - run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Lioro ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  mac:
+    needs: draft
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/fetch-natives.mjs darwin arm64
+      - run: node scripts/pack-mac.mjs
+      - name: Certificat et clé de notarisation, dans un trousseau temporaire
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          kc="$RUNNER_TEMP/lioro.keychain-db"; pw="$(uuidgen)"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 7200 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          printf '%s' "$MAC_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MAC_CERTIFICATE_PASSWORD" -k "$kc" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" > /dev/null
+          security default-keychain -s "$kc"
+          security list-keychains -d user -s "$kc" login.keychain-db
+          printf '%s\n' "$APPLE_API_KEY" > "$RUNNER_TEMP/key.p8"
+          xcrun notarytool store-credentials notarisation --keychain "$kc" --key "$RUNNER_TEMP/key.p8" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER"
+          rm "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/key.p8"
+      - run: bash scripts/release-mac.sh
+      - run: gh release upload "$GITHUB_REF_NAME" release/*-mac-arm64.zip release/*-mac-arm64.dmg --clobber
+      - if: always()
+        run: security delete-keychain "$RUNNER_TEMP/lioro.keychain-db" || true
+
+  windows:
+    needs: draft
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --win --x64 --publish never
+      - run: gh release upload "$GITHUB_REF_NAME" release/*-win-*.exe --clobber
