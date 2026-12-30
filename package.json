@@ -1,7 +1,7 @@
 {
   "name": "lioro",
   "productName": "Lioro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Audio show player with cues and frame-accurate LTC, Art-Net and MIDI timecode",
   "author": "Télio Tortay",
   "license": "GPL-3.0-only",
