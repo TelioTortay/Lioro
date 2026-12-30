@@ -11,7 +11,7 @@ import { playPosition } from '../clock';
 import { effectiveAudio, FRAME_RATES, type FrameRate, type LtcAnalysis, type Track, type TrackAudio } from '../../shared/types';
 import { IconFolder, IconVideo } from '../icons';
 import { api, autoAlignVideo, checkStriped, resetMedia, setState, updateShow, updateTrack, useStore } from '../store';
-import { PEAK_STRIDE, QUANTILES, waveLayer, WAVE_COLOR, type WaveMode } from '../wave';
+import { drawWave, PEAK_STRIDE, QUANTILES, WAVE_COLOR, type WaveMode } from '../wave';
 import { NumberInput, Select, TcFields, useDpr } from './ui';
 import { VIDEO_RE } from './VideoView';
 
@@ -33,7 +33,7 @@ function MiniWave({ peaks, pps, mode, look, tag }: { peaks: Int8Array | null; pp
     if (!peaks || !w) return;
     const dur = peaks.length / PEAK_STRIDE / pps;
     const color = look === 'ltc' ? '#38bdf8' : look === 'off' ? '#3a3a44' : WAVE_COLOR;
-    g.drawImage(waveLayer({ peaks, pps, mode, t0: 0, spp: dur / w, w, h, dpr, amp: (h / 2 - 3) * (look === 'ltc' ? 0.45 : 1), color }), 0, 0);
+    drawWave(g, { peaks, pps, mode, t0: 0, spp: dur / w, w, h, dpr, amp: (h / 2 - 3) * (look === 'ltc' ? 0.45 : 1), color }, 0, 0);
   }, [peaks, mode, look, dpr]);
   return (
     <div class={`mini-wave-wrap ${look}`}>

@@ -5,6 +5,7 @@
 //  - tête de ligne (numéro et nom du type) : ajoute une cue de ce type à la tête de lecture ;
 //  - molette / pincement : zoom autour du pointeur ; défilement horizontal : déplacement de la vue ;
 //  - barre du bas : glisser la zone ou ses bords ;
+//  - clic molette : la main, qui saisit la timeline et la déplace (comme dans un PDF) ;
 //  - son de la vidéo affiché (outils de la vidéo) : sa waveform, en orange, par-dessus celle du morceau ;
 //    Alt + glisser la déplace (décalage de la vidéo, à l'image près).
 
@@ -20,7 +21,7 @@ import { barBeat, beatsBetween } from '../../shared/tempo';
 import { endScrub, isPlaying, playPosition, scrubTo, tcInSeconds, useFrame } from '../clock';
 import { addCue, api, ensureVideoAudio, getState, isLocked, setState, snapCueTime, snapToFrame, updateCue, updateTrack, useStore, currentTrack } from '../store';
 import { prepare, wrap } from '../canvas';
-import { drawWaveBand, waveLayer, waveMode, WAVE_BG } from '../wave';
+import { drawWave, drawWaveBand, waveMode, WAVE_BG } from '../wave';
 import { waveSource } from '../detail';
 
 const RULER = 24;
@@ -70,6 +71,7 @@ type Drag =
   | { kind: 'seek' }
   | { kind: 'cue'; id: string; grab: number; moved: boolean; startX: number }
   | { kind: 'zoom-pan'; grab: number; view: View }
+  | { kind: 'hand'; x: number; y: number; view: View; top: number }
   | { kind: 'video'; grab: number; offset: number }
   | { kind: 'zoom-a' }
   | { kind: 'zoom-b' };
@@ -202,7 +204,7 @@ export function Timeline() {
     g.lineTo(w, RULER + 0.5);
     g.stroke();
 
-    // waveform (rendu mis en cache tant que la vue, la taille et les canaux ne changent pas)
+    // waveform (rendu par tuiles, gardées en cache)
     if (media?.peaks) {
       const playX = Math.max(0, Math.min(w, X(pos)));
       // zoomé : détail calculé sur l'audio décodé, une tranche par pixel
@@ -227,10 +229,10 @@ export function Timeline() {
     const st = getState();
     const vw = st.videoWave && t.video ? st.videoAudio[t.video] : undefined;
     if (vw?.peaks) {
-      const layer = waveLayer({ peaks: vw.peaks, pps: vw.pps, mode: 'mix', t0: v.start - t.videoOffset, spp: 1 / pxPerSec, w, h: waveH, dpr, amp: waveH / 2 - 6, color: VIDEO_WAVE });
+      const wave = { peaks: vw.peaks, pps: vw.pps, mode: 'mix', t0: v.start - t.videoOffset, spp: 1 / pxPerSec, w, h: waveH, dpr, amp: waveH / 2 - 6, color: VIDEO_WAVE } as const;
       g.globalCompositeOperation = 'lighter';
       g.globalAlpha = 0.7;
-      g.drawImage(layer, 0, waveTop, w, waveH);
+      drawWave(g, wave, 0, waveTop);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
       g.fillStyle = VIDEO_WAVE;
@@ -427,10 +429,16 @@ export function Timeline() {
 
   const onDown = (zone: Zone) => (e: MouseEvent) => {
     const t = currentTrack();
-    if (!t || e.button !== 0) return;
+    // clic molette : pas de défilement automatique de Windows
+    if (e.button === 1) e.preventDefault();
+    const hand = e.button === 1 && zone !== 'zoom';
+    if (!t || drag.current || (e.button !== 0 && !hand)) return;
     const { x, y } = local(e);
     userAt.current = performance.now();
-    if (zone === 'zoom') {
+    if (hand) {
+      drag.current = { kind: 'hand', x: e.clientX, y: e.clientY, view: view()!, top: laneBox.current!.scrollTop };
+      document.body.classList.add('hand');
+    } else if (zone === 'zoom') {
       const z = zoomGeom();
       if (Math.abs(x - z.a) < 8) drag.current = { kind: 'zoom-a' };
       else if (Math.abs(x - z.b) < 8) drag.current = { kind: 'zoom-b' };
@@ -465,7 +473,9 @@ export function Timeline() {
     else if (drag.current?.kind === 'cue') c.style.cursor = 'grabbing';
     else if (drag.current?.kind === 'video') c.style.cursor = 'ew-resize';
     const move = (ev: MouseEvent) => onDrag(ev);
-    const up = () => {
+    const up = (ev: MouseEvent) => {
+      if (ev.button !== e.button) return;
+      document.body.classList.remove('hand');
       if (drag.current?.kind === 'seek') endScrub();
       drag.current = null;
       c.style.cursor = '';
@@ -491,6 +501,11 @@ export function Timeline() {
       updateCue(d.id, { time }, `move:${d.id}`);
       // option « déplacer la lecture avec la cue » (sauf Ctrl / Alt)
       if (!isPlaying() && !e.ctrlKey && !e.altKey) api.engine({ t: 'seek', position: time });
+    } else if (d.kind === 'hand') {
+      // le point saisi reste sous la main ; les lignes suivent aussi en hauteur, quand elles dépassent
+      const dt = ((d.x - e.clientX) / size.current.w) * (d.view.end - d.view.start);
+      setView({ start: d.view.start + dt, end: d.view.end + dt });
+      laneBox.current!.scrollTop = d.top + d.y - e.clientY;
     } else if (d.kind === 'video') {
       // à l'image près
       const fps = realFps(t.fps);

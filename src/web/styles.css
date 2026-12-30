@@ -162,6 +162,7 @@ kbd { font: inherit; padding: 2px 8px; border-radius: 3px; background: var(--rai
 .tl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.tl-head:hover:not(:disabled) { background: var(--raise); color: var(--text); }
 button.tl-head:active:not(:disabled) { background: var(--c); color: var(--ink); --c: var(--ink); }
+body.hand, body.hand * { cursor: grabbing !important; }
 .tl-zoom { flex: none; display: block; height: 16px; width: calc(100% - var(--gutter)); margin-left: var(--gutter); }
 
 /* ---- Prochaine cue : un bandeau qui se remplit avant son passage ---- */
