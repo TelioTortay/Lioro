@@ -1,10 +1,17 @@
-# Types et autotests à chaque push et à chaque pull request, sur les deux systèmes.
+# Types et autotests, sur les deux systèmes, quand le code change (pas pour la documentation).
 name: CI
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+
+# un nouveau push remplace le passage précédent, s'il n'est pas fini
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
