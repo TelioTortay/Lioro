@@ -68,7 +68,7 @@ If the page is empty, the first public build isn't out yet. You can still [run i
 
 ## Before you use it on a show
 
-Try it on your own rig first, as you would with any new tool. LTC input and MTC output have been tested and work. MTC input still needs a proper test: if you use it, [tell me how it went](https://github.com/TelioTortay/Lioro/issues).
+Try it on your own rig first, as you would with any new tool. If something doesn't behave, [open an issue](https://github.com/TelioTortay/Lioro/issues).
 
 ## Remote control over OSC
 
