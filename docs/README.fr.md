@@ -6,7 +6,7 @@
 
 **Le lecteur de show audio qui garde les cues et le timecode calés sur la musique.**
 
-[![CI](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml/badge.svg)](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml)
+[![Dernière version](https://img.shields.io/github/v/release/TelioTortay/Lioro?label=version&color=5b45f5)](https://github.com/TelioTortay/Lioro/releases/latest)
 [![Licence : GPL v3](https://img.shields.io/badge/licence-GPL_v3-5b45f5)](../LICENSE)
 
 macOS (Apple Silicon) et Windows · en français et en anglais

@@ -6,7 +6,7 @@
 
 **An audio show player that keeps your cues and your timecode in time with the music.**
 
-[![CI](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml/badge.svg)](https://github.com/TelioTortay/Lioro/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/TelioTortay/Lioro?label=release&color=5b45f5)](https://github.com/TelioTortay/Lioro/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-5b45f5)](LICENSE)
 
 macOS (Apple Silicon) and Windows · English and French
