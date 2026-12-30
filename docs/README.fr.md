@@ -68,7 +68,7 @@ Si la page est vide, la première version publique n'est pas encore sortie. En a
 
 ## Avant de l'emmener sur un show
 
-Essayez-le d'abord avec votre matériel. L'entrée LTC, et le MTC avec une vraie interface MIDI, ont encore besoin d'être testés en conditions réelles. Si vous les essayez, [dites-moi ce que ça donne](https://github.com/TelioTortay/Lioro/issues).
+Essayez-le d'abord avec votre matériel, comme n'importe quel nouvel outil. L'entrée LTC et la sortie MTC ont été testées et fonctionnent. L'entrée MTC attend encore un vrai essai : si vous vous en servez, [dites-moi ce que ça donne](https://github.com/TelioTortay/Lioro/issues).
 
 ## Piloter Lioro en OSC
 
