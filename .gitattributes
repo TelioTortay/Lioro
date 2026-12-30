@@ -1,0 +1,8 @@
+# fins de ligne Unix partout (Mac et Windows) ; binaires tels quels
+* text=auto eol=lf
+*.png binary
+*.icns binary
+*.ico binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

@@ -1,0 +1,13 @@
+# dépendances et constructions (recréées par npm install / npm run build / npm run dist:*)
+node_modules/
+dist/
+release/
+# binaires natifs téléchargés par scripts/fetch-natives.mjs
+build/natives/
+# journaux, fichiers temporaires
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+# documents de travail, shows et exports déposés comme exemples (données privées, jamais versionnées)
+references/

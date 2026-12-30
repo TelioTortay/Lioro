@@ -1,0 +1,126 @@
+{
+  "name": "lioro",
+  "productName": "Lioro",
+  "version": "1.1.0",
+  "description": "Audio show player with cues and frame-accurate LTC, Art-Net and MIDI timecode",
+  "author": "Télio Tortay",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/TelioTortay/Lioro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TelioTortay/Lioro.git"
+  },
+  "bugs": "https://github.com/TelioTortay/Lioro/issues",
+  "private": true,
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "node scripts/build.mjs && electron .",
+    "test": "node scripts/build.mjs && node dist/tools/selftest.js",
+    "stress": "node scripts/build.mjs && node dist/tools/stress.js",
+    "icon": "node scripts/make-icon.mjs",
+    "dist:mac": "node scripts/build.mjs && node scripts/fetch-natives.mjs darwin arm64 && node scripts/pack-mac.mjs",
+    "dist:mac:dmg": "node scripts/build.mjs && electron-builder --mac --publish never",
+    "dist:win": "node scripts/build.mjs && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "adm-zip": "^0.6.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "optionalDependencies": {
+    "audify": "^1.10.1"
+  },
+  "allowScripts": {
+    "audify@1.10.1": true,
+    "esbuild@0.28.2": true,
+    "electron@45.6.1": true
+  },
+  "build": {
+    "appId": "fr.lioro.app",
+    "productName": "Lioro",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "publish": null,
+    "files": [
+      "dist/**",
+      "!dist/tools/**",
+      "!**/*.map",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_LICENSES.md",
+      "!node_modules/!(audify|bindings|file-uri-to-path)/**",
+      "!node_modules/audify/{src,vendor}/**",
+      "!node_modules/audify/{CMakeLists.txt,tsconfig.json,.gitmodules}",
+      "!node_modules/file-uri-to-path/{test/**,History.md}"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "lioro",
+        "name": "Show Lioro",
+        "description": "Show Lioro",
+        "role": "Editor",
+        "icon": "lioro",
+        "mimeType": "application/x-lioro",
+        "rank": "Owner"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Lioro sends and receives Art-Net timecode and OSC commands, and serves its web page on the local network.",
+        "NSMicrophoneUsageDescription": "Lioro reads incoming LTC timecode from an audio input, when you choose that source."
+      }
+    },
+    "dmg": {
+      "title": "Lioro ${version}"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Lioro"
+    },
+    "afterPack": "scripts/after-pack.cjs"
+  }
+}
