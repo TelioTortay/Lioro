@@ -4,6 +4,7 @@
 
 - Lioro devient un logiciel libre, sous licence **GPL v3**, publié sur GitHub. Les licences des bibliothèques sont livrées avec l'app.
 - **Mac** : l'app est signée et notarisée par Apple. « Installer Lioro.command » n'est plus nécessaire et disparaît du zip.
+- **Mac** : la fenêtre du `.dmg` a son propre fond.
 
 ## 1.1.0
 

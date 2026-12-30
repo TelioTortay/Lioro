@@ -71,6 +71,9 @@ for (const h of HELPERS) {
     const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
     if (re.test(p)) p = p.replace(re, `$1${value}$2`);
   };
+  // Electron ne déclare pas l'exécutable de ses apps auxiliaires : on l'ajoute, sinon rcodesign ne les scelle pas
+  // et la signature de l'app est incomplète
+  if (!p.includes('<key>CFBundleExecutable</key>')) p = p.replace('<dict>', '<dict>\n\t<key>CFBundleExecutable</key>\n\t<string></string>');
   set('CFBundleExecutable', `Lioro Helper${h}`);
   set('CFBundleName', `Lioro Helper${h}`);
   set('CFBundleDisplayName', `Lioro Helper${h}`);
