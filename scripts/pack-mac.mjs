@@ -41,6 +41,8 @@ for (const [from, to] of [['LICENSE', 'LICENSE.electron.txt'], ['LICENSES.chromi
   if (!e) throw new Error(`${from} absent de l'archive d'Electron`);
   e.entryName = RES + to;
 }
+// numéro de version d'Electron, à côté de l'app : il apparaîtrait dans la fenêtre du .dmg
+zip.deleteEntry('version');
 // renommage de l'app, sans l'application par défaut d'Electron
 for (const e of zip.getEntries()) {
   if (!e.entryName.startsWith('Electron.app/')) continue;
@@ -212,6 +214,10 @@ if (!fs.existsSync(natives)) throw new Error('audify : binaire macOS absent (nod
 addDir(natives, `${RES}app/node_modules/audify/build/Release/`);
 
 // rien d'autre que l'app, et rien ne manque : sinon on n'écrit pas l'archive
+{
+  const beside = zip.getEntries().map((e) => e.entryName).filter((n) => !n.startsWith(APP));
+  if (beside.length) throw new Error(`fichiers inattendus à côté de Lioro.app : ${beside.join(', ')}`);
+}
 checkAppContent(zip.getEntries().filter((e) => !e.isDirectory && e.entryName.startsWith(`${RES}app/`)).map((e) => e.entryName.slice(`${RES}app/`.length)), 'darwin');
 
 {
