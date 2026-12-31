@@ -119,7 +119,15 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Lioro"
+      "shortcutName": "Lioro",
+      "createDesktopShortcut": false,
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/nsis/sidebar.bmp",
+      "installerHeader": "build/nsis/header.bmp",
+      "installerLanguages": [
+        "en_US",
+        "fr_FR"
+      ]
     },
     "afterPack": "scripts/after-pack.cjs"
   }

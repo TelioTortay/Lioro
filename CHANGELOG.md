@@ -7,6 +7,8 @@
 - **Mac** : la fenêtre du `.dmg` a son propre fond.
 - **Timeline** : un clic molette saisit la timeline avec une main et la déplace, comme dans un PDF. Les lignes suivent aussi en hauteur quand elles dépassent.
 - **Timeline** : déplacement et zoom bien plus fluides, surtout sous Windows et sur les écrans rapides. La waveform garde le même aspect ; seules les parties qui entrent dans la vue sont calculées.
+- **Windows** : l'installeur a son propre habillage, à l'installation comme à la désinstallation.
+- **Windows** : l'icône sur le Bureau est au choix, à la fin de l'installation. Une mise à jour garde votre choix.
 
 ## 1.1.0
 
