@@ -5,10 +5,10 @@
 
 !define /redef MUI_BGCOLOR 0B0B0D
 !define /redef MUI_TEXTCOLOR F2F2F5
-; cases à cocher classiques : avec le thème de Windows, leur texte resterait noir sur le fond sombre
-!define MUI_FORCECLASSICCONTROLS
 
 !ifndef BUILD_UNINSTALLER
+  Var runLabel
+  Var desktopLabel
   Var desktopWanted ; case cochée au départ : première installation, ou icône déjà là avant la mise à jour
 
   !macro customInit
@@ -47,6 +47,15 @@
     !insertmacro MUI_PAGE_WELCOME
   !macroend
 
+  ; hauteurs des deux cases : celles de la page de fin de NSIS (90 et 110)
+  !macro checkLabel BOX LABEL TOP TEXT CLICK
+    System::Call 'user32::SetWindowPos(p${BOX}, p0, i0, i0, i16, i16, i0x16)'
+    ${NSD_CreateLabel} 132u ${TOP}u 183u 10u "${TEXT}"
+    Pop ${LABEL}
+    SetCtlColors ${LABEL} "${MUI_TEXTCOLOR}" "${MUI_BGCOLOR}"
+    ${NSD_OnClick} ${LABEL} ${CLICK}
+  !macroend
+
   !macro customFinishPage
     Function StartApp
       ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" ""
@@ -70,8 +79,22 @@
     !define MUI_PAGE_CUSTOMFUNCTION_LEAVE finishLeave
     !insertmacro MUI_PAGE_FINISH
 
-    ; après la page, qui déclare ses cases
+    ; après la page, qui déclare ses cases.
+    ; Windows écrit toujours en noir le texte de ses cases modernes, illisible sur le fond sombre : on ne garde que le
+    ; carré (16 pixels), et le texte devient une étiquette à côté, cliquable aussi
+    Function clickRun
+      Pop $0
+      SendMessage $mui.FinishPage.Run ${BM_CLICK} 0 0
+    FunctionEnd
+
+    Function clickDesktop
+      Pop $0
+      SendMessage $mui.FinishPage.ShowReadme ${BM_CLICK} 0 0
+    FunctionEnd
+
     Function finishShow
+      !insertmacro checkLabel $mui.FinishPage.Run $runLabel 91 "$(runLioro)" clickRun
+      !insertmacro checkLabel $mui.FinishPage.ShowReadme $desktopLabel 111 "$(desktopIcon)" clickDesktop
       ${if} $desktopWanted != "1"
         SendMessage $mui.FinishPage.ShowReadme ${BM_SETCHECK} ${BST_UNCHECKED} 0
       ${endIf}
@@ -111,6 +134,8 @@
     LangString finishTitle ${LANG_FRENCH} "Lioro est prêt"
     LangString finishText ${LANG_ENGLISH} "You can always find it in the Start menu."
     LangString finishText ${LANG_FRENCH} "Vous le retrouverez toujours dans le menu Démarrer."
+    LangString runLioro ${LANG_ENGLISH} "Open Lioro"
+    LangString runLioro ${LANG_FRENCH} "Ouvrir Lioro"
     LangString desktopIcon ${LANG_ENGLISH} "Put an icon on the desktop"
     LangString desktopIcon ${LANG_FRENCH} "Mettre une icône sur le Bureau"
   !endif
