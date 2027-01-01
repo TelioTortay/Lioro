@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { T } from '../../shared/i18n';
 import { msg, tr } from '../../shared/i18n/messages';
-import { cueLanes, pickCue } from '../../shared/lanes';
+import { cueLanes, laneHeight, pickCue } from '../../shared/lanes';
 import { trackStartSeconds } from '../../shared/tcin';
 import { formatTcAt, parseTc, realFps, ZERO_TC } from '../../shared/timecode';
 import type { Track } from '../../shared/types';
@@ -28,8 +28,6 @@ const RULER = 24;
 /** Zone de saisie d'une cue sur sa ligne : un peu avant son repère, et le début de son nom (pixels). */
 const HIT_BEFORE = 6;
 const HIT_AFTER = 60;
-/** Hauteur minimale d'une ligne ; au-delà de la place disponible, les lignes défilent (molette sur leurs têtes). */
-const LANE_MIN = 24;
 const FONT = 'Archivo, system-ui, sans-serif';
 
 interface View {
@@ -89,7 +87,9 @@ export function Timeline() {
   const size = useRef({ w: 0, h: 0 });
   const [laneRoom, setLaneRoom] = useState(0);
   const lanes = cueLanes(track?.cues ?? [], cueTypes);
-  const laneH = Math.max(LANE_MIN, laneRoom / Math.max(1, lanes.length));
+  const laneH = laneHeight(laneRoom, lanes.length);
+  // peu de lignes : la timeline continue dessous (repères, tête de lecture, clic pour déplacer la lecture)
+  const lanesH = Math.max(laneRoom, laneH * lanes.length);
   const drag = useRef<Drag | null>(null);
   const hover = useRef<string | null>(null);
   const userAt = useRef(0);
@@ -142,7 +142,7 @@ export function Timeline() {
     if (!c || !size.current.w) return;
     const dpr = window.devicePixelRatio || 1;
     const { w, h } = size.current;
-    const lh = laneH * lanes.length;
+    const lh = lanesH;
     const g = prepare(c, w, h);
     const gl = prepare(laneCanvas.current!, w, lh);
     const zc = zoomCanvas.current!;
@@ -329,6 +329,13 @@ export function Timeline() {
         text.forEach((line, n) => gl.fillText(line, x + 9, (y + b) / 2 + 1 + (n - (text.length - 1) / 2) * 17));
       });
     });
+
+    // place libre sous la dernière ligne : son bord
+    const bottom = Math.round(laneH * lanes.length);
+    if (lanes.length && bottom < lh - 1) {
+      gl.fillStyle = '#1c1c24';
+      gl.fillRect(0, bottom, w, 1);
+    }
 
     // timecode entrant : deuxième tête de lecture (orange, pointillés) ; hors du morceau, une flèche au bord
     const tcs = tcInSeconds();
@@ -613,7 +620,7 @@ export function Timeline() {
             ),
           )}
         </div>
-        <canvas ref={laneCanvas} style={{ height: `${laneH * lanes.length}px` }} {...on('lanes')} />
+        <canvas ref={laneCanvas} style={{ height: `${lanesH}px` }} {...on('lanes')} />
       </div>
       <canvas class="tl-zoom" ref={zoomCanvas} {...on('zoom')} />
     </div>

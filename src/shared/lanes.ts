@@ -79,3 +79,13 @@ export function formatIn(d: number): string {
   if (v < 60) return T.inSeconds(Math.floor(v));
   return T.inMinutes(Math.floor(v / 60), Math.floor(v % 60));
 }
+
+/** Hauteur minimale d'une ligne ; au-delà de la place disponible, les lignes défilent (molette sur leurs têtes). */
+const LANE_MIN = 24;
+/** Hauteur maximale : avec peu de types, la place qui reste est laissée libre sous les lignes. */
+const LANE_MAX = 84;
+
+/** Hauteur d'une ligne : la place partagée entre les lignes, dans des limites lisibles. */
+export function laneHeight(room: number, count: number): number {
+  return Math.min(LANE_MAX, Math.max(LANE_MIN, room / Math.max(1, count)));
+}
