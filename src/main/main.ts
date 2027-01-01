@@ -15,7 +15,7 @@ import { formatTc, framesToTc } from '../shared/timecode';
 import { listInterfaces } from '../audio/netifaces';
 import { OscInput } from './control';
 import { AUDIO_EXTS, matchAudioFiles } from '../shared/cuecsv';
-import { collectShow, cuesCsv, cuesHtml, resolveMoved, safeFileName } from './files';
+import { collectShow, cuesCsv, cuesHtml, resolveMoved, safeFileName, showArg } from './files';
 import { MediaCache } from './media';
 import { slicePeaks } from '../shared/peaks';
 import { WebServer } from './web';
@@ -293,7 +293,7 @@ function buildMenu(): void {
             ]),
       ],
     },
-    // Windows : réduire / agrandir / fermer sont dans la barre du haut, pas de menu Fenêtre
+    // Windows, Linux : réduire / agrandir / fermer sont dans la barre du haut, pas de menu Fenêtre
     ...(isMac ? [
           {
             role: 'window' as const,
@@ -309,20 +309,20 @@ function buildMenu(): void {
   ];
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
-  // Windows : menus et raccourcis assurés par la page seule (pas de double déclenchement d'un raccourci)
+  // Windows, Linux : menus et raccourcis assurés par la page seule (pas de double déclenchement d'un raccourci)
   if (!isMac) win?.removeMenu();
   menuItems = [];
   menuNodes = toNodes(menu.items);
   win?.webContents.send('menu-tree', menuNodes);
 }
 
-// ---------------------------------------------------------------- menus dessinés par la page (Windows)
+// ---------------------------------------------------------------- menus dessinés par la page (Windows, Linux)
 
 /** Éléments des menus, par id (pour `menu:run`), et leur arbre envoyé à la page. */
 let menuItems: MenuItem[] = [];
 let menuNodes: MenuNode[] = [];
 
-/** Raccourci envoyé à la page (Windows) : « Ctrl+Shift+A », modificateurs dans cet ordre. */
+/** Raccourci envoyé à la page (Windows, Linux) : « Ctrl+Shift+A », modificateurs dans cet ordre. */
 function accelLabel(a: string): string {
   const parts = a.split(/\+(?!$)/);
   const key = parts.pop()!;
@@ -635,16 +635,14 @@ function createWindow(): void {
     backgroundColor: '#050507',
     title: APP_NAME,
     // pas de barre de titre : la barre du haut de Lioro accueille les boutons de fenêtre (comme dans Arielo)
-    ...(process.platform === 'win32'
+    ...(process.platform !== 'darwin'
       ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#050507', symbolColor: '#c9c9d1', height: 48 } }
-      : process.platform === 'darwin'
-        ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 18, y: 17 } }
-        : {}),
+      : { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 18, y: 17 } }),
     icon: path.join(__dirname, '..', 'web', 'icon.png'),
     webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
-  // Windows : pas de barre de menus native ; la page dessine la sienne et gère les raccourcis
-  if (process.platform === 'win32') win.removeMenu();
+  // Windows, Linux : pas de barre de menus native ; la page dessine la sienne et gère les raccourcis
+  if (process.platform !== 'darwin') win.removeMenu();
   const sendFullscreen = () => win?.webContents.send('fullscreen', win.isFullScreen());
   win.on('enter-full-screen', sendFullscreen);
   win.on('leave-full-screen', sendFullscreen);
@@ -677,13 +675,12 @@ app.on('open-file', (e, file) => {
   if (win) sendMenu(`recent:${file}`);
   else pendingOpen = file;
 });
-// Windows : fichier passé en argument
-const showArg = (argv: string[]) => argv.slice(1).find((a) => a.toLowerCase().endsWith('.lioro') && fs.existsSync(a));
-const argFile = showArg(process.argv);
+// Windows, Linux : fichier passé en argument
+const argFile = showArg(process.argv, process.cwd());
 if (argFile) pendingOpen = argFile;
-// Lioro déjà ouvert : la fenêtre revient devant, avec le show double-cliqué (Windows : il arrive en argument)
-app.on('second-instance', (_e, argv) => {
-  const file = showArg(argv);
+// Lioro déjà ouvert : la fenêtre revient devant, avec le show double-cliqué (Windows, Linux : il arrive en argument)
+app.on('second-instance', (_e, argv, cwd) => {
+  const file = showArg(argv, cwd);
   if (!win) {
     if (file) pendingOpen = file;
     return;

@@ -22,5 +22,6 @@ const install = `
 **Install**
 - **Mac (Apple Silicon, macOS 13 or later)**: open the \`.dmg\` and drag Lioro to Applications.
 - **Windows (64-bit)**: run \`Lioro-${version}-win-x64.exe\`. The installer isn't signed, so SmartScreen may show a warning: "More info", then "Run anyway".
+- **Linux (64-bit)**: \`sudo apt install ./Lioro-${version}-linux-amd64.deb\` (Debian 13, Ubuntu 24.04 or later), \`sudo dnf install ./Lioro-${version}-linux-x86_64.rpm\` (Fedora), or \`flatpak install --user ./Lioro-${version}-linux-x86_64.flatpak\` (any distribution with Flathub, including Bazzite and SteamOS). The \`.AppImage\` runs without installing.
 - Your settings and shows are kept when you update.`;
 process.stdout.write(body + install + '\n');

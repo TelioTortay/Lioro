@@ -45,6 +45,7 @@ export function defaultSettings(): Settings {
       sampleRate: 48000,
       bufferSize: 512,
       windowsApi: 'wasapi',
+      linuxApi: 'system',
       slots: Array.from({ length: MAX_SLOTS }, () => ({ enabled: false, device: null, channels: [] })),
       outDb: 0,
       ltcDb: -10,

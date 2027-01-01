@@ -1,4 +1,4 @@
-// Barre du haut : logo, menus (Windows), nom du show, état des sorties. Elle tient lieu de barre de titre.
+// Barre du haut : logo, menus (Windows, Linux), nom du show, état des sorties. Elle tient lieu de barre de titre.
 
 import { T } from '../../shared/i18n';
 import { tr } from '../../shared/i18n/messages';

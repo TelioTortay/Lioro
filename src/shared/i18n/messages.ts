@@ -16,6 +16,7 @@ export interface MsgArgs {
   'audio.lost': None;
   'audio.missing': { detail: string };
   'audio.notFound': None;
+  'audio.busy': None;
   'audio.badRate': { rate: number; rates: number[] };
   'audio.noInput': { input: number; n: number };
   'net.noAddress': { name: string };

@@ -296,7 +296,7 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 4px
 .dd-check { width: 14px; flex: none; color: var(--violet-text); font-size: 12px; }
 .dd-text { flex: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .dd-hint { color: var(--muted); white-space: nowrap; margin-left: 20px; }
-/* barre de menus (Windows) */
+/* barre de menus (Windows, Linux) */
 .menubar { display: flex; align-items: center; gap: 1px; flex: none; margin-right: 6px; }
 .mb-top, .mb-subwrap { position: relative; }
 .mb-btn { height: 30px; padding: 0 10px; background: transparent; color: var(--text-2); }

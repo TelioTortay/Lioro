@@ -7,13 +7,13 @@ import os from 'node:os';
 import { type Msg, msg, msgOf, raw } from '../shared/i18n/messages';
 import { followStep, TcClock } from '../shared/tcin';
 import { encodeOsc, parseOscText } from '../shared/osc';
-import type { EngineStatus, EngineTrack, Settings, SlotStatus, TcInStatus } from '../shared/types';
+import type { AudioApi, EngineStatus, EngineTrack, Settings, SlotStatus, TcInStatus } from '../shared/types';
 import type { FromAudio, ToAudio } from '../shared/ipc';
 import { framesToTc, parseTc, realFps, tcToFrames, ZERO_TC } from '../shared/timecode';
 import { ArtnetReceiver, ArtnetSender } from './artnet';
 import { LtcStreamDecoder } from './ltc';
 import { findInterface } from './netifaces';
-import { apiName, AudioInput, audioAvailable, listDevices, SlotOutput } from './output';
+import { apiName, AudioInput, audioAvailable, listDevices, refreshDevices, SlotOutput } from './output';
 import { SlotRenderer, type RenderContext } from './render';
 import { now, Transport } from './transport';
 
@@ -58,6 +58,7 @@ export class AudioEngine {
   private tcArtnet: ArtnetReceiver | null = null;
   private tcLtc: AudioInput | null = null;
   private follow = false;
+  private closed = false;
 
   constructor(private emit: (m: FromAudio) => void) {
     this.ctx = {
@@ -117,7 +118,7 @@ export class AudioEngine {
         this.transport.seek(this.transport.position() + m.delta);
         break;
       case 'devices':
-        this.emit({ t: 'devices', devices: listDevices(this.settings?.audio.windowsApi ?? 'wasapi') });
+        void refreshDevices(this.api).then(() => this.emit({ t: 'devices', devices: listDevices(this.api) }));
         // entrée LTC perdue ou introuvable : nouvelle tentative quand l'interface relit la liste (réglages
         // ouverts) ; pas de tentatives périodiques, qui bloqueraient le moteur pendant la lecture
         if (this.settings?.timecode.input.source === 'ltc' && (!this.tcLtc || this.tcLtc.failed)) {
@@ -130,6 +131,12 @@ export class AudioEngine {
         break;
     }
     this.sendStatus(true);
+  }
+
+  /** API audio choisie, selon le système. */
+  private get api(): AudioApi {
+    const a = this.settings?.audio;
+    return process.platform === 'linux' ? (a?.linuxApi ?? 'system') : (a?.windowsApi ?? 'wasapi');
   }
 
   private play(): void {
@@ -198,7 +205,7 @@ export class AudioEngine {
     this.ctx.clickAmp = dbToGain(s.audio.clickDb ?? -12);
     this.ctx.whenPaused = s.timecode.whenPaused;
     this.ctx.offsetFrames = s.timecode.offsetFrames;
-    this.apiLabel = apiName(s.audio.windowsApi);
+    this.apiLabel = apiName(this.api);
     this.applySlots();
     await this.applyArtnet();
     await this.applyTcInput();
@@ -209,7 +216,7 @@ export class AudioEngine {
   private async applyTcInput(): Promise<void> {
     const s = this.settings!;
     const i = s.timecode.input;
-    const key = JSON.stringify([i.source, i.artnetPort, i.ltcDevice, i.ltcChannel, s.audio.sampleRate, s.audio.windowsApi]);
+    const key = JSON.stringify([i.source, i.artnetPort, i.ltcDevice, i.ltcChannel, s.audio.sampleRate, this.api]);
     if (key === this.tcKey && !this.tcLtc?.failed) return;
     this.tcKey = key;
     const seq = ++this.tcSeq;
@@ -249,7 +256,7 @@ export class AudioEngine {
       const sr = s.audio.sampleRate;
       const dec = new LtcStreamDecoder(sr);
       const input = new AudioInput(
-        s.audio.windowsApi,
+        this.api,
         i.ltcDevice,
         i.ltcChannel,
         sr,
@@ -315,7 +322,7 @@ export class AudioEngine {
   private slotKey(i: number): string {
     const s = this.settings!;
     const slot = s.audio.slots[i];
-    return JSON.stringify([slot.enabled, slot.device, s.audio.sampleRate, s.audio.bufferSize, s.audio.windowsApi]);
+    return JSON.stringify([slot.enabled, slot.device, s.audio.sampleRate, s.audio.bufferSize, this.api]);
   }
 
   private applySlots(): void {
@@ -356,7 +363,7 @@ export class AudioEngine {
     }
     const renderer = new SlotRenderer(cfg.channels.slice(), s.audio.sampleRate, this.ctx.fps, false);
     const out = new SlotOutput(
-      s.audio.windowsApi,
+      this.api,
       cfg.device!,
       s.audio.sampleRate,
       s.audio.bufferSize,
@@ -377,6 +384,17 @@ export class AudioEngine {
 
   private reopenFailed(): void {
     if (!this.settings) return;
+    for (const slot of this.slots) slot.output?.checkAlive();
+    const lost = this.slots.some((slot, i) => {
+      const cfg = this.settings!.audio.slots[i];
+      return cfg?.enabled && cfg.device && (!slot.output || slot.output.failed);
+    });
+    // liste du système relue d'abord : une interface rebranchée y revient
+    if (lost) void refreshDevices(this.api).then(() => this.reopenNow());
+  }
+
+  private reopenNow(): void {
+    if (!this.settings || this.closed) return;
     let changed = false;
     this.slots.forEach((slot, i) => {
       const cfg = this.settings!.audio.slots[i];
@@ -529,7 +547,7 @@ export class AudioEngine {
         trackId: this.track?.id ?? null,
         loading: this.loading,
       },
-      slots: this.slots.map((s) => s.status),
+      slots: this.slots.map((s) => (s.output ? { ...s.status, latencyMs: s.output.latencyMs } : s.status)),
       artnet: this.artnet && this.artnet.errors > 0 ? { state: 'error', message: raw(this.artnet.lastError) } : this.artnetStatus,
       ltc: {
         active: ltcSlots.length > 0,
@@ -555,6 +573,7 @@ export class AudioEngine {
   }
 
   shutdown(): void {
+    this.closed = true;
     if (this.ticker) clearInterval(this.ticker);
     if (this.retry) clearInterval(this.retry);
     for (const s of this.slots) s.output?.stop();

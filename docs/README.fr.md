@@ -9,7 +9,7 @@
 [![Dernière version](https://img.shields.io/github/v/release/TelioTortay/Lioro?label=version&color=5b45f5)](https://github.com/TelioTortay/Lioro/releases/latest)
 [![Licence : GPL v3](https://img.shields.io/badge/licence-GPL_v3-5b45f5)](../LICENSE)
 
-macOS (Apple Silicon) et Windows · en français et en anglais
+macOS (Apple Silicon), Windows et Linux · en français et en anglais
 
 [Télécharger](https://github.com/TelioTortay/Lioro/releases) · [English](../README.md) · [Signaler un problème](https://github.com/TelioTortay/Lioro/issues)
 
@@ -41,7 +41,7 @@ On charge ses morceaux, on pose ses cues sur la waveform, on lance. Lioro envoie
 ![Réglages de la sortie audio : le morceau sur un canal, le LTC sur l'autre](images/fr/sortie-audio.png)
 
 - Jusqu'à trois interfaces audio à la fois. Sur chaque canal : le morceau, le LTC, un clic, ou rien.
-- CoreAudio sur Mac ; WASAPI, ASIO ou DirectSound sous Windows.
+- CoreAudio sur Mac ; WASAPI, ASIO ou DirectSound sous Windows ; PipeWire, PulseAudio ou ALSA sous Linux.
 - Lit les fichiers WAV, AIFF, MP3, FLAC, M4A/AAC et OGG.
 
 ### Une page web pour l'équipe
@@ -63,8 +63,20 @@ Les versions prêtes à l'emploi sont sur la [page des releases](https://github.
 
 - **Mac** : Apple Silicon, macOS 13 ou plus récent. Ouvrez le `.dmg` et glissez Lioro dans Applications.
 - **Windows** : version 64 bits. Lancez l'installateur. Il n'est pas encore signé, donc SmartScreen peut afficher un avertissement : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+- **Linux** : 64 bits, avec le paquet qui convient à votre distribution.
+  - Flatpak, partout où [Flathub](https://flathub.org/fr/setup) est configuré (Bazzite, SteamOS, Silverblue…) : `flatpak install --user ./Lioro-*.flatpak`
+  - Debian 13, Ubuntu 24.04 ou plus récent : `sudo apt install ./Lioro-*.deb`
+  - Fedora : `sudo dnf install ./Lioro-*.rpm`
+  - Sans rien installer : rendez l'`.AppImage` exécutable et lancez-la.
 
 Si la page est vide, la première version publique n'est pas encore sortie. En attendant, on peut [lancer Lioro depuis les sources](#lancer-lioro-depuis-les-sources).
+
+### Le son sous Linux
+
+Lioro a deux pilotes, dans Réglages › Sortie audio :
+
+- **PipeWire / PulseAudio (partagé)**, par défaut : toutes les sorties du système, en même temps que vos autres logiciels. Avec PipeWire, chaque canal sort tel quel : le LTC ne se retrouve jamais dans la musique. Il faut pour cela `pipewire-alsa` et `pw-dump`, que les paquets amènent avec eux. Sans eux, Lioro passe par PulseAudio, en stéréo seulement.
+- **ALSA (direct)** : tous les canaux de l'interface, pour Lioro seul. Si elle est « utilisée par un autre logiciel », c'est le serveur de son du système qui la tient : désactivez le profil de cette interface dans vos réglages audio.
 
 ## Avant de l'emmener sur un show
 
@@ -103,6 +115,7 @@ npm start
 | `npm run stress` | Malmène le moteur avec des entrées aléatoires |
 | `npm run typecheck` | Vérifie les types |
 | `npm run dist:win` | Construit l'installateur Windows |
+| `npm run dist:linux` | Construit le `.deb`, le `.rpm`, le `.flatpak` et l'`.AppImage` (il faut `rpmbuild`, `flatpak-builder` et le dépôt Flathub) |
 | `npm run dist:mac:dmg` | Construit l'app Mac, sans notarisation |
 
 Lioro est écrit en TypeScript, avec Electron et Preact. Le moteur audio tourne dans son propre processus : si l'interface rame, le son continue. Le LTC est écrit dans le même buffer que la musique, échantillon par échantillon. C'est ce qui les garde ensemble.

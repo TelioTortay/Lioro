@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- **Linux**: Lioro now runs on Linux, as a `.deb`, `.rpm`, `.flatpak` or `.AppImage`, with the same window and menus as on Windows.
+- **Linux**: two audio drivers, shared (PipeWire, or PulseAudio in stereo) and direct (ALSA). With PipeWire, channels are never mixed: LTC stays on its own, even on an output with more than two channels.
+- **Linux**: an unplugged interface is reported, then reopened as soon as it comes back.
+- **Timeline**: with only a few cue types, rows keep a sensible height instead of filling all the space. Once there are enough of them, they share it as before.
+
 ## 1.2.0
 
 - Lioro devient un logiciel libre, sous licence **GPL v3**, publié sur GitHub. Les licences des bibliothèques sont livrées avec l'app.

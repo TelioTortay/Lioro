@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DICTS, T } from '../shared/i18n';
 import { formatTcAt } from '../shared/timecode';
 import { visibleCues, type Show } from '../shared/types';
@@ -30,6 +31,23 @@ export function resolveMoved(show: Show, showFile: string): { show: Show; fixed:
   };
   const tracks = show.tracks.map((t) => ({ ...t, media: find(t.media), video: find(t.video), ltcFile: find(t.ltcFile) }));
   return { show: { ...show, tracks }, fixed };
+}
+
+/**
+ * Show passé en argument (double-clic sous Windows et Linux), ou undefined. Les bureaux Linux donnent une adresse
+ * « file:// » ; un chemin relatif part du dossier `cwd`, celui du lancement.
+ */
+export function showArg(argv: string[], cwd: string): string | undefined {
+  for (const a of argv.slice(1)) {
+    if (!a.toLowerCase().endsWith('.lioro')) continue;
+    try {
+      const file = a.startsWith('file://') ? fileURLToPath(a) : path.resolve(cwd, a);
+      if (fs.existsSync(file)) return file;
+    } catch {
+      /* adresse illisible */
+    }
+  }
+  return undefined;
 }
 
 /** Nom de fichier tiré du nom du show : sans les caractères interdits sous Mac et Windows (« 12/03 » → « 12-03 »). */

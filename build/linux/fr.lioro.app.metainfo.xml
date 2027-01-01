@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>fr.lioro.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Lioro</name>
+  <summary>Play your show, with cues and timecode in time with the music</summary>
+  <summary xml:lang="fr">Jouez votre show, cues et timecode calés sur la musique</summary>
+  <developer id="fr.lioro">
+    <name>Télio Tortay</name>
+  </developer>
+  <description>
+    <p>Load your tracks, drop cues on the waveform, press play. Lioro sends timecode to the lighting desk, the media server or whatever else is listening, and shows the whole crew what's coming next.</p>
+    <p xml:lang="fr">On charge ses morceaux, on pose ses cues sur la waveform, on lance. Lioro envoie le timecode à la console lumière, au serveur vidéo ou à tout ce qui l'écoute, et toute l'équipe voit ce qui arrive.</p>
+    <p>Features:</p>
+    <p xml:lang="fr">Au programme :</p>
+    <ul>
+      <li>Drop cues with one key during playback, on one line per type: lighting, video, pyro, choreo, or your own</li>
+      <li xml:lang="fr">Des cues posées d'une touche pendant la lecture, une ligne par type : lumière, vidéo, pyro, choré, ou les vôtres</li>
+      <li>The next cue always on screen, with a countdown and its fade time</li>
+      <li xml:lang="fr">La prochaine cue toujours à l'écran, avec son compte à rebours et la durée de son fondu</li>
+      <li>LTC, Art-Net and MIDI timecode out, all at once if needed, or in, to follow another machine</li>
+      <li xml:lang="fr">Timecode LTC, Art-Net et MIDI en sortie, ensemble si besoin, ou en entrée pour suivre une autre machine</li>
+      <li>Up to three audio interfaces, with the track, LTC, a click or nothing on each channel</li>
+      <li xml:lang="fr">Jusqu'à trois interfaces audio, avec sur chaque canal le morceau, le LTC, un clic ou rien</li>
+      <li>A read-only web page for the crew, on any phone or tablet on the network</li>
+      <li xml:lang="fr">Une page web en lecture seule pour l'équipe, sur tout téléphone ou tablette du réseau</li>
+      <li>A linked video locked to playback, OSC and MIDI remote control, cue lists in CSV and PDF</li>
+      <li xml:lang="fr">Une vidéo calée sur la lecture, le pilotage en OSC et en MIDI, les listes de cues en CSV et PDF</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">fr.lioro.app.desktop</launchable>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <keywords>
+    <keyword>timecode</keyword>
+    <keyword>LTC</keyword>
+    <keyword>MTC</keyword>
+    <keyword>Art-Net</keyword>
+    <keyword>cue</keyword>
+    <keyword>show</keyword>
+    <keyword>lighting</keyword>
+  </keywords>
+  <provides>
+    <mediatype>application/x-lioro</mediatype>
+  </provides>
+  <branding>
+    <color type="primary" scheme_preference="light">#c9bdff</color>
+    <color type="primary" scheme_preference="dark">#1c1442</color>
+  </branding>
+  <url type="homepage">https://github.com/TelioTortay/Lioro</url>
+  <url type="bugtracker">https://github.com/TelioTortay/Lioro/issues</url>
+  <url type="vcs-browser">https://github.com/TelioTortay/Lioro</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Tracks, waveform and cues, with the next cue counting down</caption>
+      <caption xml:lang="fr">Morceaux, waveform et cues, avec le compte à rebours de la prochaine</caption>
+      <image type="source">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/lioro.png</image>
+      <image type="source" xml:lang="fr">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/fr/lioro.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Pick what goes out of every audio channel</caption>
+      <caption xml:lang="fr">Chaque canal audio sort ce que vous voulez</caption>
+      <image type="source">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/audio-output.png</image>
+      <image type="source" xml:lang="fr">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/fr/sortie-audio.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The crew follows the show from a phone</caption>
+      <caption xml:lang="fr">L'équipe suit le show depuis un téléphone</caption>
+      <image type="source">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/web-page.png</image>
+      <image type="source" xml:lang="fr">https://raw.githubusercontent.com/TelioTortay/Lioro/main/docs/images/fr/page-web.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.3.0" date="2027-01-01">
+      <url type="details">https://github.com/TelioTortay/Lioro/releases/tag/v1.3.0</url>
+      <description>
+        <p>Lioro now runs on Linux.</p>
+        <p xml:lang="fr">Lioro tourne maintenant sous Linux.</p>
+        <ul>
+          <li>PipeWire, PulseAudio and ALSA outputs, with LTC kept on its own channel</li>
+          <li xml:lang="fr">Sorties PipeWire, PulseAudio et ALSA, avec le LTC toujours sur son propre canal</li>
+          <li>Timeline rows keep a sensible height when there are only a few cue types</li>
+          <li xml:lang="fr">Les lignes de la timeline gardent une hauteur raisonnable avec peu de types de cue</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

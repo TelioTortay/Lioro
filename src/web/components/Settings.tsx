@@ -329,6 +329,21 @@ function AudioSection() {
             />
           </Row>
         )}
+        {platform === 'linux' && (
+          <Row label={T.settings.linuxDriver} hint={T.settings.linuxDriverHint}>
+            <Select
+              value={a.linuxApi}
+              options={[
+                { value: 'system', label: T.settings.linuxSystem },
+                { value: 'alsa', label: T.settings.linuxAlsa },
+              ]}
+              onChange={(v) => {
+                setA({ linuxApi: v });
+                setTimeout(refresh, 300);
+              }}
+            />
+          </Row>
+        )}
         <Row label={T.settings.engineName}>
           <span class="muted">{status?.audioAvailable ? status.audioApi || 'RtAudio' : T.settings.noAudio}</span>
         </Row>

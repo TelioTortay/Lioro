@@ -1,4 +1,4 @@
-// Barre de menus dessinée par la page, sous Windows : la barre de titre est masquée pour accueillir les
+// Barre de menus dessinée par la page, sous Windows et Linux : la barre de titre est masquée pour accueillir les
 // boutons de fenêtre dans la barre du haut, ce qui masque aussi la barre de menus native (et ses raccourcis).
 // Mêmes menus que sur Mac, envoyés par le processus principal ; fenêtre étroite : un seul bouton ☰.
 
@@ -67,7 +67,7 @@ export function MenuBar() {
   const [open, setOpen] = useState<number | null>(null);
   const [compact, setCompact] = useState(() => window.innerWidth < COMPACT_BELOW);
   const bar = useRef<HTMLDivElement>(null);
-  const enabled = platform === 'win32';
+  const enabled = platform !== 'darwin';
 
   useEffect(() => {
     if (!enabled) return;

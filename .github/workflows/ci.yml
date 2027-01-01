@@ -1,4 +1,4 @@
-# Types et autotests, sur les deux systèmes, quand le code change (pas pour la documentation).
+# Types et autotests, sur les trois systèmes, et paquets Linux construits et essayés, quand le code change (pas pour la documentation).
 name: CI
 
 on:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -32,3 +32,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  linux:
+    uses: ./.github/workflows/linux.yml

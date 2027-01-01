@@ -219,7 +219,7 @@ function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('frame-mac', platform === 'darwin');
-    document.documentElement.classList.toggle('frame-win', platform === 'win32');
+    document.documentElement.classList.toggle('frame-win', platform !== 'darwin');
   }, [platform]);
   useEffect(() => void document.documentElement.classList.toggle('fullscreen', fullscreen), [fullscreen]);
 

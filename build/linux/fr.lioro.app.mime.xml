@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-lioro">
+    <comment>Lioro show</comment>
+    <comment xml:lang="fr">Show Lioro</comment>
+    <icon name="fr.lioro.app.show"/>
+    <glob pattern="*.lioro"/>
+  </mime-type>
+</mime-info>

@@ -135,6 +135,9 @@ export interface AudioSlot {
   channels: ChannelSource[];
 }
 
+/** API audio, parmi celles du système. */
+export type AudioApi = Settings['audio']['windowsApi'] | Settings['audio']['linuxApi'];
+
 export interface Settings {
   audio: {
     sampleRate: number;
@@ -142,6 +145,8 @@ export interface Settings {
     bufferSize: number;
     /** API audio de Windows (WASAPI, ASIO, DirectSound) ; ignoré ailleurs. */
     windowsApi: 'wasapi' | 'asio' | 'ds';
+    /** Pilote audio de Linux : partagé (PipeWire ou PulseAudio) ou direct (ALSA) ; ignoré ailleurs. */
+    linuxApi: 'system' | 'alsa';
     slots: AudioSlot[];
     /** Volume du morceau (dB). */
     outDb: number;

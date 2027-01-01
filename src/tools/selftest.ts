@@ -4,7 +4,9 @@ import dgram from 'node:dgram';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { collectShow, cuesCsv, cuesHtml, resolveMoved } from '../main/files';
+import { pathToFileURL } from 'node:url';
+import { collectShow, cuesCsv, cuesHtml, resolveMoved, showArg } from '../main/files';
+import { alsaChannelMap, alsaNames, parseAlsa, parsePwDump, pwStreamProps, StreamWatch } from '../audio/linux';
 import { importCuesCsv, matchAudioFiles } from '../shared/cuecsv';
 import { buildArtTimecode, ArtnetReceiver, ArtnetSender, parseArtTimecode } from '../audio/artnet';
 import { analyzeLtc, decodeLtc, LtcRenderer, LtcStreamDecoder, ltcFrameBits } from '../audio/ltc';
@@ -21,7 +23,7 @@ import { alignPeaks } from '../shared/align';
 import { computePeaks, PEAK_STRIDE, PPS, slicePeaks } from '../shared/peaks';
 import { accelText, matchAccel, nativeEditing } from '../shared/accel';
 import { scrubPosition, SCRUB_TIMEOUT_MS } from '../shared/scrub';
-import { cueLanes, cueSegments, formatIn, pickCue, runningSegments, upcoming } from '../shared/lanes';
+import { cueLanes, cueSegments, formatIn, laneHeight, pickCue, runningSegments, upcoming } from '../shared/lanes';
 import { detectLang, DICTS, type Dict, type Lang, setLang, T } from '../shared/i18n';
 import { msg, MsgError, msgOf, tr } from '../shared/i18n/messages';
 import { CommonClock } from '../shared/clock';
@@ -946,6 +948,7 @@ function videoFrom(track: Float32Array, sr: number, start: number, seconds: numb
   check('lignes : une par type visible, même vide, dans l’ordre des types', lanes.map((l) => l.type?.id ?? '-').join() === 'lum,pyro,son,-');
   check('lignes : chaque cue sur celle de son type', lanes.map((l) => l.cues.map((c) => c.id).join('')).join() === 'ac,d,,e');
   check('lignes : un type masqué ne passe pas pour un type inconnu', !lanes.some((l) => l.cues.some((c) => c.id === 'b')));
+  check('lignes : hauteur plafonnée avec peu de types, place partagée ensuite, puis défilement', laneHeight(600, 2) === 84 && laneHeight(600, 10) === 60 && laneHeight(600, 40) === 24 && laneHeight(600, 0) === 84);
   check('lignes : pas de ligne en plus si tous les types existent', cueLanes(cues.slice(0, 4), [type('lum'), type('vid'), type('pyro')]).length === 3);
   check('cue visée : la plus proche dans la tolérance', pickCue(cues, 1.8, 0.5, 1)?.id === 'b' && pickCue(cues, 3.8, 0.5, 1) === null);
   check('cue visée : son nom, à droite du repère, compte aussi', pickCue(cues, 2.9, 0.1, 1)?.id === 'b');
@@ -1044,6 +1047,57 @@ function videoFrom(track: Float32Array, sr: number, start: number, seconds: numb
   check('erreurs et noms par défaut dans la langue', 'error' in bad && bad.error.includes('“Track”') && defaults === 'New show' && newShow().name === 'Nouveau show' && T === DICTS.fr);
   check('raccourcis affichés dans la langue', accels.join(' ') === 'Ctrl+Maj+S Ctrl+Shift+S', accels.join(' '));
   check('temps restant dans la langue', inTexts.join(' ') === '3,6 s|12 s|1 min 04 3.6 s|12 s|1 min 04', inTexts.join(' '));
+}
+
+// ---------------------------------------------------------------- Linux
+
+{
+  const node = (cls: string, name: string, desc: string, channels: number | undefined, position: unknown) => ({
+    type: 'PipeWire:Interface:Node',
+    info: { props: { 'media.class': cls, 'node.name': name, 'node.description': desc, 'audio.channels': channels, 'audio.position': position } },
+  });
+  const nodes = parsePwDump(
+    JSON.stringify([
+      { type: 'PipeWire:Interface:Core', info: { props: {} } },
+      node('Audio/Sink', 'table.a', 'Table Musique', 2, '[ FL, FR ]'),
+      node('Audio/Sink/Internal', 'table.hw', 'Table', 10, '[AUX0,AUX1]'),
+      node('Audio/Sink', 'hdmi.1', 'HDMI', 2, 'FL,FR'),
+      node('Audio/Sink', 'hdmi.2', 'HDMI', 2, ['FL', 'FR']),
+      node('Audio/Source', 'micro', 'HDMI', undefined, undefined),
+      node('Audio/Sink', 'pro', 'Pro', 4, undefined),
+      { type: 'PipeWire:Interface:Metadata', props: { 'metadata.name': 'default' }, metadata: [{ key: 'default.audio.sink', value: { name: 'table.a' } }] },
+    ]),
+  );
+  check('PipeWire : sorties et entrées, sans les nœuds internes', nodes.map((n) => `${n.name}${n.output ? '>' : '<'}${n.positions.length}`).join('|') === 'Table Musique>2|HDMI [hdmi.1]>2|HDMI [hdmi.2]>2|HDMI<2|Pro>4', nodes.map((n) => n.name).join('|'));
+  check('PipeWire : sortie par défaut et positions', nodes.filter((n) => n.isDefault).map((n) => n.node).join() === 'table.a' && nodes[0].positions.join() === 'FL,FR' && nodes[4].positions.join() === 'AUX0,AUX1,AUX2,AUX3');
+  const map = (s: string) => alsaChannelMap(s.split(','))?.join('') ?? 'même';
+  check('PipeWire : ordre des canaux 7.1, 5.1 et 5.1 latéral', map('FL,FR,FC,LFE,RL,RR,SL,SR') === '01452367' && map('FL,FR,FC,LFE,RL,RR') === '014523' && map('FL,FR,FC,LFE,SL,SR') === '014523' && map('FL,FR,FC,RL,RR') === '01423');
+  check('PipeWire : interfaces sans position, ordre gardé', ['FL,FR', 'FL,FR,FC', 'FL,FR,SL,SR', 'FL,FR,RL,RR,FC,LFE', 'AUX0,AUX1,AUX2,AUX3,AUX4,AUX5,AUX6,AUX7', 'FL,FR,FC,LFE,AUX4,AUX5'].every((s) => map(s) === 'même'));
+  const props = pwStreamProps('a "b"', 'Lioro');
+  check('PipeWire : flux sans mélange ni repli, nom protégé', props.includes('stream.dont-remix = true') && props.includes('node.dont-fallback = true') && props.includes('target.object = "a \\"b\\""'));
+
+  const cards = ' 0 [NVidia         ]: HDA-Intel - HDA NVidia\n                      HDA NVidia at 0xfc080000 irq 71\n 3 [II             ]: USB-Audio - Table Pro\n                      Table - Pro at usb-1\n 4 [X              ]: USB-Audio - Jumelle\n                      J\n 5 [X_1            ]: USB-Audio - Jumelle\n                      J\n';
+  const pcm = '00-03: HDMI 0 : HDMI 0 : playback 1\n03-00: USB Audio : USB Audio : playback 1 : capture 1\n03-01: USB Audio : USB Audio #1 : playback 1 : capture 1\n04-00: USB Audio : USB Audio : playback 1\n05-00: USB Audio : USB Audio : capture 1\n';
+  const pcms = parseAlsa(cards, pcm, (c, d) => c === 3 && d === 0);
+  check('ALSA : un nom par périphérique, même carte ou cartes jumelles', pcms.map((p) => p.name).join('|') === 'HDA NVidia (HDMI 0)|Table Pro (USB Audio)|Table Pro (USB Audio #1)|Jumelle (USB Audio) [X,0]|Jumelle (USB Audio) [X_1,0]', pcms.map((p) => p.name).join('|'));
+  const named = alsaNames(pcms, ['Default ALSA Device', 'HDA NVidia (HDMI 0)', 'Table Pro (USB Audio)', 'Jumelle (USB Audio)', 'Jumelle (USB Audio)']);
+  check('ALSA : périphérique occupé sauté, les autres gardent leur nom', named.join('|') === '|HDA NVidia (HDMI 0)|Table Pro (USB Audio #1)|Jumelle (USB Audio) [X,0]|Jumelle (USB Audio) [X_1,0]', named.join('|'));
+  check("ALSA : homonymes impossibles à départager, pas d'erreur de sortie", alsaNames(pcms, ['Jumelle (USB Audio)'])[0] === null);
+
+  const w = new StreamWatch(10);
+  let fine = true;
+  let t = 0;
+  for (let i = 0; i < 2000; i++) fine &&= w.block((t += i % 50 ? 10 : 2)); // rappels groupés compris
+  let spin = 0;
+  while (spin < 5000 && w.block((t += 0.01))) spin++;
+  check('interface débranchée : cadence impossible vue, cadence normale acceptée', fine && spin < 200 && !w.stalled(t + 100) && w.stalled(t + 3000), `${spin} blocs`);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lioro-arg-'));
+  const show = path.join(dir, 'Été 100%.lioro');
+  fs.writeFileSync(show, '{}');
+  const args = [show, pathToFileURL(show).href, path.basename(show)].map((a) => showArg(['lioro', '--flag', a], dir));
+  check('show passé en argument : chemin, adresse file://, chemin relatif', args.every((a) => a === show) && showArg(['lioro', 'file://%zz.lioro', 'absent.lioro'], dir) === undefined);
+  fs.rmSync(dir, { recursive: true });
 }
 
 void Promise.all([artnetLoopback(), artnetReceive(), filesTest()]).then(() => {

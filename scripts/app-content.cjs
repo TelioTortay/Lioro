@@ -1,6 +1,6 @@
 // Contenu de l'app livrée (dossier resources/app) : ce qui est permis, et ce qui est indispensable.
 //
-// Vérifié à la fin de chaque build, Windows (scripts/after-pack.cjs) comme Mac (scripts/pack-mac.mjs) : un fichier
+// Vérifié à la fin de chaque build, Windows et Linux (scripts/after-pack.cjs) comme Mac (scripts/pack-mac.mjs) : un fichier
 // inattendu (sources, notes, shows, clés, autotests…) ou un module manquant arrête la construction. Un réglage de
 // electron-builder ou un filtre peut se tromper sans rien dire ; ici on regarde le résultat.
 // Un nouveau module externe (voir `external` dans scripts/build.mjs) s'ajoute ici ET dans `build.files` de package.json.

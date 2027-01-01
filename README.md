@@ -9,7 +9,7 @@
 [![Latest release](https://img.shields.io/github/v/release/TelioTortay/Lioro?label=release&color=5b45f5)](https://github.com/TelioTortay/Lioro/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-5b45f5)](LICENSE)
 
-macOS (Apple Silicon) and Windows · English and French
+macOS (Apple Silicon), Windows and Linux · English and French
 
 [Download](https://github.com/TelioTortay/Lioro/releases) · [Français](docs/README.fr.md) · [Report a bug](https://github.com/TelioTortay/Lioro/issues)
 
@@ -41,7 +41,7 @@ Load your tracks, drop cues on the waveform, press play. Lioro sends timecode to
 ![Audio output settings: the track on one channel, LTC on the other](docs/images/audio-output.png)
 
 - Up to three audio interfaces at once. For every channel, pick the track, LTC, a click, or nothing.
-- CoreAudio on Mac. WASAPI, ASIO or DirectSound on Windows.
+- CoreAudio on Mac. WASAPI, ASIO or DirectSound on Windows. PipeWire, PulseAudio or ALSA on Linux.
 - Plays WAV, AIFF, MP3, FLAC, M4A/AAC and OGG.
 
 ### A page for the crew
@@ -63,8 +63,20 @@ Builds are on the [releases page](https://github.com/TelioTortay/Lioro/releases)
 
 - **Mac**: Apple Silicon, macOS 13 or later. Open the `.dmg` and drag Lioro to Applications.
 - **Windows**: 64-bit. Run the installer. It isn't signed yet, so SmartScreen may show a warning: click "More info", then "Run anyway".
+- **Linux**: 64-bit, whichever package suits your distribution.
+  - Flatpak, for any distribution with [Flathub](https://flathub.org/setup) set up (Bazzite, SteamOS, Silverblue…): `flatpak install --user ./Lioro-*.flatpak`
+  - Debian 13, Ubuntu 24.04 or later: `sudo apt install ./Lioro-*.deb`
+  - Fedora: `sudo dnf install ./Lioro-*.rpm`
+  - Without installing: make the `.AppImage` executable and run it.
 
 If the page is empty, the first public build isn't out yet. You can still [run it from source](#run-it-from-source).
+
+### Audio on Linux
+
+Lioro has two drivers, in Settings › Audio output:
+
+- **PipeWire / PulseAudio (shared)**, the default: every output of the system, along with your other apps. With PipeWire, each channel goes out untouched, so LTC never ends up in the music. That needs `pipewire-alsa` and `pw-dump`, which the packages bring along. Without them Lioro uses PulseAudio, in stereo only.
+- **ALSA (direct)**: all the channels of the interface, for Lioro alone. If the interface is "in use by another app", the system's sound server has it: in your audio settings, turn that interface's profile off.
 
 ## Before you use it on a show
 
@@ -103,11 +115,12 @@ npm start
 | `npm run stress` | Hammers the engine with random input |
 | `npm run typecheck` | Checks the types |
 | `npm run dist:win` | Builds the Windows installer |
+| `npm run dist:linux` | Builds the `.deb`, `.rpm`, `.flatpak` and `.AppImage` (needs `rpmbuild`, `flatpak-builder` and the Flathub remote) |
 | `npm run dist:mac:dmg` | Builds the Mac app, without notarization |
 
 Lioro is written in TypeScript, with Electron and Preact. The audio engine runs in its own process, so a busy interface can't hold up the sound. LTC is written into the same buffer as the music, sample by sample, which is what keeps the two together.
 
-Show files are plain JSON, and [the format is documented](docs/format-lioro.md), so you can generate them from your own tools. Code comments and the [changelog](CHANGELOG.md) are in French. Issues and pull requests are welcome in either language.
+Show files are plain JSON, and [the format is documented](docs/format-lioro.md), so you can generate them from your own tools. Most code comments, and the [changelog](CHANGELOG.md) up to 1.2.0, are in French. Issues and pull requests are welcome in either language.
 
 ## About AI
 

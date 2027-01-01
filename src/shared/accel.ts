@@ -1,4 +1,4 @@
-// Raccourcis des menus dessinés par la page (Windows) : la barre de titre masquée emporte la barre de menus
+// Raccourcis des menus dessinés par la page (Windows, Linux) : la barre de titre masquée emporte la barre de menus
 // native, et avec elle ses raccourcis. Les raccourcis arrivent sous la forme « Ctrl+Shift+A », quelle que soit la
 // langue ; `accelText` les écrit pour l'affichage.
 

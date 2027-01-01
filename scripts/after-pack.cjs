@@ -1,5 +1,6 @@
 // electron-builder, après l'assemblage et AVANT la signature :
 //  - contenu de l'app vérifié, sur tous les systèmes (scripts/app-content.cjs) ;
+//  - module audio corrigé, sous Linux (scripts/patch-audify.cjs) ;
 //  - identifiant propre (LC_UUID) pour l'exécutable principal de l'app Mac.
 //
 // macOS reconnaît une app, pour l'autorisation « Réseau local » (macOS 15+), par l'UUID Mach-O de son
@@ -13,6 +14,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkAppContent, listFiles } = require('./app-content.cjs');
+const { AUDIFY, patchAudify } = require('./patch-audify.cjs');
 
 const LC_UUID = 0x1b;
 
@@ -55,6 +57,10 @@ exports.default = async function afterPack(context) {
   const name = context.packager.appInfo.productFilename;
   const resources = platform === 'darwin' ? path.join(`${name}.app`, 'Contents', 'Resources') : 'resources';
   checkAppContent(listFiles(path.join(context.appOutDir, resources, 'app')), platform);
+  // fiche des logithèques : la version livrée doit y être décrite
+  const version = context.packager.appInfo.version;
+  if (platform === 'linux' && !fs.readFileSync('build/linux/fr.lioro.app.metainfo.xml', 'utf8').includes(`<release version="${version}"`)) throw new Error(`Version ${version} absente de build/linux/fr.lioro.app.metainfo.xml`);
+  if (platform === 'linux') patchAudify(path.join(context.appOutDir, resources, 'app', AUDIFY));
   if (platform !== 'darwin') return;
   const exe = path.join(context.appOutDir, `${name}.app`, 'Contents', 'MacOS', name);
   const buf = fs.readFileSync(exe);

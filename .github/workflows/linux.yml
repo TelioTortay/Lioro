@@ -1,0 +1,96 @@
+# Linux packages (.deb, .rpm, .flatpak, .AppImage): built, installed on clean systems, and tested by playing a real
+# show and decoding its LTC. Called by the CI and by releases.
+name: Linux
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Packaging tools (rpm, Flatpak and Flathub)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm flatpak flatpak-builder
+          # Ubuntu blocks unprivileged sandboxes by default, and flatpak-builder needs them
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:linux
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lioro-linux
+          path: release/Lioro-*-linux-*
+          compression-level: 0
+          if-no-files-found: error
+      # the end-to-end test, for the other machines
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-linux
+          path: dist/tools/linux-e2e.js
+          retention-days: 1
+
+  # a show played by the installed app, into a virtual audio output
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [deb, AppImage, flatpak]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*linux'
+          merge-multiple: true
+      - name: Virtual sound server and display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pulseaudio pulseaudio-utils xvfb dbus-x11
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
+      - name: Install (deb)
+        if: matrix.package == 'deb'
+        run: |
+          sudo apt-get install -y ./Lioro-*.deb
+          echo "LIORO=/opt/Lioro/lioro" >> "$GITHUB_ENV"
+      - name: Set up (AppImage)
+        if: matrix.package == 'AppImage'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get install -y ./Lioro-*.deb && sudo apt-get remove -y lioro # system libraries
+          chmod +x Lioro-*.AppImage
+          echo "LIORO=$(ls "$PWD"/Lioro-*.AppImage)" >> "$GITHUB_ENV"
+      - name: Install (Flatpak)
+        if: matrix.package == 'flatpak'
+        run: |
+          sudo apt-get install -y flatpak
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive ./Lioro-*.flatpak
+          echo "LIORO=flatpak run --user fr.lioro.app" >> "$GITHUB_ENV"
+      - run: dbus-run-session -- xvfb-run -a node linux-e2e.js $LIORO
+
+  # the .rpm installs on Fedora, and the app finds all its libraries
+  rpm:
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: lioro-linux
+      - run: dnf install -y ./Lioro-*.rpm
+      - run: |
+          ! ldd /opt/Lioro/lioro /opt/Lioro/resources/app/node_modules/audify/build/Release/audify.node | grep 'not found'
+          ELECTRON_RUN_AS_NODE=1 /opt/Lioro/lioro -e 'require("/opt/Lioro/resources/app/node_modules/audify"); console.log("audio module loaded")'

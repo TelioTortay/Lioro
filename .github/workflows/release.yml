@@ -1,4 +1,4 @@
-# Release : une étiquette vX.Y.Z construit les apps Mac (signée et notarisée) et Windows, puis les range dans un
+# Release : une étiquette vX.Y.Z construit les apps Mac (signée et notarisée), Windows et Linux, puis les range dans un
 # BROUILLON de release, avec les notes de CHANGELOG.md. Il reste à le relire et à le publier à la main.
 #
 # Secrets du dépôt (Settings > Secrets and variables > Actions) :
@@ -81,3 +81,16 @@ jobs:
       - run: npm test
       - run: npx electron-builder --win --x64 --publish never
       - run: gh release upload "$GITHUB_REF_NAME" release/*-win-*.exe --clobber
+
+  linux-build:
+    needs: draft
+    uses: ./.github/workflows/linux.yml
+
+  linux:
+    needs: linux-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: lioro-linux
+      - run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" Lioro-*-linux-* --clobber
